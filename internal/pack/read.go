@@ -18,14 +18,24 @@ import (
 	"github.com/altnovatrail/spec/types/formatv0"
 )
 
-// formatVersions are the versions of the module format the bench reads: while the format is v0,
-// only the current one, the window module-kit reads too.
-var formatVersions = []formatv0.ModuleFormatVersion{"0.4"}
+// Format is the version of the module format the bench reads in a package a build wrote, the
+// version of the format text it is built on: while the format is v0, the platform reads only the
+// current version, the one module-kit builds.
+const Format formatv0.ModuleFormatVersion = "0.5"
+
+// releases are the versions of the format the bench reads in a published release, through the
+// chain of digests from its index: the current one, and the one before it while the release the
+// bench is pinned to is still of that one. A move of the format reaches sim before modules releases
+// in it, since the gate of modules must read the new packages first, and the pin can follow that
+// release only after it. The gate of modules reads a published version of the previous one only by
+// the places every version keeps, as a transition.
+var releases = []formatv0.ModuleFormatVersion{"0.4", Format}
 
 // ErrDigest is a file whose SHA-256 is not the one the chain of digests names.
 var ErrDigest = errors.New("pack: a digest does not match")
 
-// ErrFormat is a package of a version of the format the bench does not read.
+// ErrFormat is a package of a version of the format the bench does not read: a package a build
+// wrote of another version than Format, or a published one of none of the releases' versions.
 var ErrFormat = errors.New("pack: a version of the module format outside the window")
 
 // ErrWithdrawn is a version the index marks withdrawn from publication: api begins no attempt on
@@ -51,13 +61,13 @@ func ReadIndex(data []byte, digest string) (*formatv0.ModuleIndex, error) {
 }
 
 // Entry gives the entry of a version of a module in an index, if the bench may read it: one the
-// index names, of a version of the format in the window, and not withdrawn.
+// index names, of a version of the format the bench reads in a release, and not withdrawn.
 func Entry(idx *formatv0.ModuleIndex, id formatv0.ModuleID, version formatv0.ModuleVersion) (formatv0.Entry, error) {
 	e, ok := idx.Modules[id][version]
 	if !ok {
 		return e, fmt.Errorf("pack: the index names no %s %s", id, version)
 	}
-	if !Readable(e.ModuleFormatVersion) {
+	if !readable(e.ModuleFormatVersion, &e) {
 		return e, fmt.Errorf("%w: %s %s is %q", ErrFormat, id, version, e.ModuleFormatVersion)
 	}
 	if e.Withdrawn != nil {
@@ -97,8 +107,8 @@ func ReadPackage(archive []byte, id formatv0.ModuleID, version formatv0.ModuleVe
 // server.json is read by the types of the canonical view. With an entry of an index, the SHA-256 of
 // inventory.json must be the entry's package digest and its version of the format the entry's: the
 // chain of digests from the index. With none, the package is one a build wrote, which no index
-// names yet. The inventory comes back whenever it could be read, so that a caller can tell a
-// package of a version of the format outside the window.
+// names yet, and only of Format. The inventory comes back whenever it could be read, so that a
+// caller can tell a package of a version of the format the bench does not read.
 func ReadFiles(inventory, server []byte, e *formatv0.Entry) (*formatv0.CanonicalView, *formatv0.Inventory, error) {
 	if e != nil && Digest(inventory) != e.PackageDigest {
 		return nil, nil, fmt.Errorf("%w: inventory.json is %s, the index names %s", ErrDigest, Digest(inventory), e.PackageDigest)
@@ -113,7 +123,7 @@ func ReadFiles(inventory, server []byte, e *formatv0.Entry) (*formatv0.Canonical
 	if got := Digest(server); got != inv.ServerPart.Digest || int64(len(server)) != inv.ServerPart.Size {
 		return nil, &inv, fmt.Errorf("%w: server.json is %s of %d bytes, the inventory names %s of %d", ErrDigest, got, len(server), inv.ServerPart.Digest, inv.ServerPart.Size)
 	}
-	if !Readable(inv.ModuleFormatVersion) {
+	if !readable(inv.ModuleFormatVersion, e) {
 		return nil, &inv, fmt.Errorf("%w: %s %s is %q", ErrFormat, inv.ID, inv.Version, inv.ModuleFormatVersion)
 	}
 	var cv formatv0.CanonicalView
@@ -132,9 +142,13 @@ func Digest(data []byte) formatv0.Digest {
 	return formatv0.Digest("sha256:" + hexDigest(data))
 }
 
-// Readable tells whether the bench reads a version of the module format.
-func Readable(v formatv0.ModuleFormatVersion) bool {
-	return slices.Contains(formatVersions, v)
+// readable tells whether the bench reads a version of the module format: in a package of a release,
+// with its entry e, or else in a package a build wrote.
+func readable(v formatv0.ModuleFormatVersion, e *formatv0.Entry) bool {
+	if e != nil {
+		return slices.Contains(releases, v)
+	}
+	return v == Format
 }
 
 func hexDigest(data []byte) string {

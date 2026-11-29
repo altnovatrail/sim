@@ -279,16 +279,26 @@ func TestGateWhole(t *testing.T) {
 }
 
 // folders writes the pinned packages into folders, as the CI of modules unpacks the published ones,
-// each named by its package digest, and gives them by module.
-func folders(t *testing.T, dir string) map[string]string {
+// each named by its package digest, and gives them by module, with the pinned index: each package
+// and the index as the release after a move of the format would hold them, of the version the
+// bench reads in a package a build wrote, as a move changes nothing but the version.
+func folders(t *testing.T, dir string) (map[string]string, *formatv0.ModuleIndex) {
 	t.Helper()
 	pins, err := published.Pinned()
 	if err != nil {
 		t.Fatal(err)
 	}
+	data, err := os.ReadFile(filepath.Join("internal", "published", published.Release, "module-index.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var idx formatv0.ModuleIndex
+	if err := json.Unmarshal(data, &idx); err != nil {
+		t.Fatal(err)
+	}
+	idx.ModuleFormatVersion = pack.Format
 	out := map[string]string{}
 	for _, p := range pins {
-		name := strings.Replace(p.Digest, ":", "-", 1)
 		archive, err := published.Archive(p)
 		if err != nil {
 			t.Fatal(err)
@@ -297,18 +307,39 @@ func folders(t *testing.T, dir string) map[string]string {
 		if err != nil {
 			t.Fatal(err)
 		}
-		folder := filepath.Join(dir, name)
+		var cv formatv0.CanonicalView
+		var inv formatv0.Inventory
+		if err := json.Unmarshal(files["server.json"], &cv); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(files["inventory.json"], &inv); err != nil {
+			t.Fatal(err)
+		}
+		cv.Manifest.ModuleFormatVersion, inv.ModuleFormatVersion = pack.Format, pack.Format
+		server, err := json.Marshal(cv)
+		if err != nil {
+			t.Fatal(err)
+		}
+		inv.ServerPart = formatv0.Descriptor{Digest: pack.Digest(server), Size: int64(len(server))}
+		inventory, err := json.Marshal(inv)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e := idx.Modules[inv.ID][inv.Version]
+		e.ModuleFormatVersion, e.PackageDigest = pack.Format, pack.Digest(inventory)
+		idx.Modules[inv.ID][inv.Version] = e
+		folder := filepath.Join(dir, strings.Replace(string(e.PackageDigest), ":", "-", 1))
 		if err := os.MkdirAll(folder, 0o700); err != nil {
 			t.Fatal(err)
 		}
-		for _, f := range []string{"inventory.json", "server.json"} {
-			if err := os.WriteFile(filepath.Join(folder, f), files[f], 0o600); err != nil {
+		for name, data := range map[string][]byte{"inventory.json": inventory, "server.json": server} {
+			if err := os.WriteFile(filepath.Join(folder, name), data, 0o600); err != nil {
 				t.Fatal(err)
 			}
 		}
 		out[p.Module] = folder
 	}
-	return out
+	return out, &idx
 }
 
 // "sim gate changed" writes the folders the gate of modules runs on, and what each package is;
@@ -316,20 +347,19 @@ func folders(t *testing.T, dir string) map[string]string {
 // holds a whole run of the gate of modules, here with no number read, red.
 func TestGateModules(t *testing.T) {
 	dir := t.TempDir()
-	pkgs := folders(t, dir)
-	index := filepath.Join("internal", "published", published.Release, "module-index.json")
+	pkgs, idx := folders(t, dir)
+	data, err := json.Marshal(idx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	index := filepath.Join(dir, "module-index.json")
+	if err := os.WriteFile(index, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	grade3 := pkgs["novatrail/grade-3-math"]
 	olympiad := pkgs["novatrail/olympiad-math"]
 	// An index with no school maths: it is new, and A-linked brings olympiad maths, which did not
 	// change, into the run with it.
-	var idx formatv0.ModuleIndex
-	data, err := os.ReadFile(index)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(data, &idx); err != nil {
-		t.Fatal(err)
-	}
 	delete(idx.Modules, "novatrail/grade-3-math")
 	data, err = json.Marshal(idx)
 	if err != nil {
@@ -348,6 +378,7 @@ func TestGateModules(t *testing.T) {
 		{[]string{"-first", grade3}, grade3 + "\n", "novatrail/grade-3-math 0.3.0: new\n"},
 		{[]string{"-index", index, "-published", grade3, grade3}, "", "novatrail/grade-3-math 0.3.0: same against 0.3.0\n"},
 		{[]string{"-index", index, "-published", grade3, "-all", grade3}, grade3 + "\n", "novatrail/grade-3-math 0.3.0: same against 0.3.0\n"},
+		{[]string{"-index", filepath.Join("internal", "published", published.Release, "module-index.json"), "-all", grade3}, "", "novatrail/grade-3-math 0.3.0: transition against 0.3.0\n"},
 		{[]string{"-index", noGrade3, "-published", olympiad, grade3, olympiad}, grade3 + "\nalong " + olympiad + "\n",
 			"novatrail/grade-3-math 0.3.0: new\nnovatrail/olympiad-math 0.3.0: same against 0.3.0, run with novatrail/grade-3-math, which shares a graph of the gate with it\n"},
 	} {

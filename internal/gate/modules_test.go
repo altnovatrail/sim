@@ -96,11 +96,42 @@ func edited(t *testing.T, p Package, folder string, view func(*formatv0.Canonica
 
 const olympiad = "novatrail/olympiad-math"
 
+// moved gives a release of modules as the release after a move of the format would hold it: every
+// package's inventory and manifest name the version the bench reads, the index's entries name it
+// and the new package digests, and nothing else changes, as a move changes nothing but the version.
+func moved(t *testing.T, idx *formatv0.ModuleIndex, pub []Package) (*formatv0.ModuleIndex, []Package) {
+	t.Helper()
+	to := func(v *formatv0.ModuleFormatVersion) { *v = pack.Format }
+	digests := map[formatv0.Digest]formatv0.Digest{}
+	var out []Package
+	for _, p := range pub {
+		m := edited(t, p, p.Folder, func(cv *formatv0.CanonicalView) { to(&cv.Manifest.ModuleFormatVersion) }, func(inv *formatv0.Inventory) { to(&inv.ModuleFormatVersion) })
+		digests[pack.Digest(p.Inventory)] = pack.Digest(m.Inventory)
+		out = append(out, m)
+	}
+	next := *idx
+	to(&next.ModuleFormatVersion)
+	next.Modules = map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.Entry{}
+	for id, vs := range idx.Modules {
+		next.Modules[id] = map[formatv0.ModuleVersion]formatv0.Entry{}
+		for v, e := range vs {
+			to(&e.ModuleFormatVersion)
+			if d, ok := digests[e.PackageDigest]; ok {
+				e.PackageDigest = d
+			}
+			next.Modules[id][v] = e
+		}
+	}
+	return &next, out
+}
+
 // A task tagged to another skill, the graph untouched, is a change; a text for the learner is not;
 // a module with no published version is new; another version of the format than the published is
-// a transition; a withdrawn version is not the one compared.
+// a transition, the move of the pinned release's version to the current one too, and a package of a
+// build of the previous version is refused; a withdrawn version is not the one compared.
 func TestChanges(t *testing.T) {
-	idx, pub := release(t)
+	pinned, pinnedPub := release(t)
+	idx, pub := moved(t, pinned, pinnedPub)
 	same, err := Changes(idx, pub, pub)
 	if err != nil {
 		t.Fatal(err)
@@ -149,7 +180,15 @@ func TestChanges(t *testing.T) {
 	if got, err := Changes(nil, nil, []Package{retag}); err != nil || got[0].State != New || got[0].Against != "" {
 		t.Errorf("with no release: %+v, %v", got, err)
 	}
-	newer := edited(t, o, "newer", nil, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.5" })
+	if got, err := Changes(pinned, pinnedPub, pub); err != nil || len(got) != 3 || slices.ContainsFunc(got, func(c Change) bool { return c.State != Transition || c.Read != nil }) {
+		t.Errorf("the move of the format against the pinned release: %+v, %v", got, err)
+	}
+	for _, in := range []*formatv0.ModuleIndex{nil, idx} {
+		if _, err := Changes(in, pub, pinnedPub); !errors.Is(err, pack.ErrFormat) {
+			t.Errorf("a package of a build of the previous version of the format, against the index %v: %v", in != nil, err)
+		}
+	}
+	newer := edited(t, o, "newer", nil, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.6" })
 	if got, err := Changes(idx, pub, []Package{newer}); err != nil || got[0].State != Transition || got[0].Read != nil {
 		t.Errorf("a transition of the format: %+v, %v", got, err)
 	}
