@@ -7,12 +7,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"slices"
 	"strconv"
 	"testing"
 
 	learnermodel "github.com/altnovatrail/learner-model"
 	"github.com/altnovatrail/sim/internal/seed"
+	"github.com/altnovatrail/spec"
 	"github.com/altnovatrail/spec/types/formatv0"
 )
 
@@ -31,7 +33,7 @@ func view() *formatv0.CanonicalView {
 	workbook := formatv0.Canvas{Kind: formatv0.CanvasKindWorkbook}
 	return &formatv0.CanonicalView{
 		Manifest: formatv0.Manifest{
-			ModuleFormatVersion: "0.4", ID: mod, Version: "0.1.0",
+			ModuleFormatVersion: Format, ID: mod, Version: "0.1.0",
 			Audience: formatv0.Audience{AgeCategories: []formatv0.AgeCategory{"under_13", "adult"}},
 			Bands:    []formatv0.Band{{ID: "low", Grades: []formatv0.Grade{1, 2}}, {ID: "high", Grades: []formatv0.Grade{3, 4}}},
 		},
@@ -266,7 +268,7 @@ func pkg(t *testing.T, cv *formatv0.CanonicalView, change func(*formatv0.Invento
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := formatv0.Entry{ModuleFormatVersion: "0.4", PackageDigest: formatv0.Digest("sha256:" + digest(string(inventory))), Release: "v0.1.0"}
+	e := formatv0.Entry{ModuleFormatVersion: inv.ModuleFormatVersion, PackageDigest: formatv0.Digest("sha256:" + digest(string(inventory))), Release: "v0.1.0"}
 	return archive(t, [2]string{"inventory.json", string(inventory)}, [2]string{"server.json", string(server)}), e
 }
 
@@ -288,7 +290,7 @@ func TestReadPackage(t *testing.T) {
 		entry formatv0.Entry
 		want  error
 	}{
-		"another inventory":   {good, formatv0.Entry{ModuleFormatVersion: "0.4", PackageDigest: "sha256:" + formatv0.Digest(digest("x"))}, ErrDigest},
+		"another inventory":   {good, formatv0.Entry{ModuleFormatVersion: Format, PackageDigest: "sha256:" + formatv0.Digest(digest("x"))}, ErrDigest},
 		"another server part": {otherServer, otherServerEntry, ErrDigest},
 		"another size":        {otherSize, otherSizeEntry, ErrDigest},
 		"another module":      {otherID, otherIDEntry, ErrIdentity},
@@ -299,7 +301,7 @@ func TestReadPackage(t *testing.T) {
 		"a short block":       {gzipped(t, header("x", "1000\x00")), entry, nil},
 		"a truncated gzip":    {good[:len(good)/2], entry, nil},
 		"inventory not JSON": {archive(t, [2]string{"inventory.json", "{"}, [2]string{"server.json", "{}"}),
-			formatv0.Entry{ModuleFormatVersion: "0.4", PackageDigest: "sha256:" + formatv0.Digest(digest("{"))}, nil},
+			formatv0.Entry{ModuleFormatVersion: Format, PackageDigest: "sha256:" + formatv0.Digest(digest("{"))}, nil},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := ReadPackage(c.data, mod, "0.1.0", c.entry)
@@ -309,9 +311,9 @@ func TestReadPackage(t *testing.T) {
 		})
 	}
 	notJSON := "{"
-	inv := `{"module_format_version":"0.4","id":"example/synthetic","version":"0.1.0","server_part":{"digest":"sha256:` + digest(notJSON) + `","size":1}}`
+	inv := `{"module_format_version":"` + string(Format) + `","id":"example/synthetic","version":"0.1.0","server_part":{"digest":"sha256:` + digest(notJSON) + `","size":1}}`
 	if _, err := ReadPackage(archive(t, [2]string{"inventory.json", inv}, [2]string{"server.json", notJSON}), mod, "0.1.0",
-		formatv0.Entry{ModuleFormatVersion: "0.4", PackageDigest: formatv0.Digest("sha256:" + digest(inv))}); err == nil {
+		formatv0.Entry{ModuleFormatVersion: Format, PackageDigest: formatv0.Digest("sha256:" + digest(inv))}); err == nil {
 		t.Error("a server part that is not JSON: no error")
 	}
 }
@@ -333,18 +335,22 @@ func gzipped(t *testing.T, data []byte) []byte {
 }
 
 // An index is read by the places of its members whatever its version; an entry is given only if
-// the bench may read it.
+// the bench reads its version in a release: the current one, or the one before it.
 func TestIndex(t *testing.T) {
-	data := `{"module_format_version":"0.5","modules":{"a/b":{"0.1.0":{"module_format_version":"0.4","package_digest":"sha256:00","release":"v0.1.0","added":"later"},"0.2.0":{"module_format_version":"0.5","package_digest":"sha256:01","release":"v0.2.0"},"0.0.9":{"module_format_version":"0.4","package_digest":"sha256:02","release":"v0.0.9","withdrawn":"wrong_key"}}}}`
+	data := `{"module_format_version":"0.6","modules":{"a/b":{"0.1.0":{"module_format_version":"0.4","package_digest":"sha256:00","release":"v0.1.0","added":"later"},"0.1.1":{"module_format_version":"0.5","package_digest":"sha256:03","release":"v0.1.1"},"0.2.0":{"module_format_version":"0.6","package_digest":"sha256:01","release":"v0.2.0"},"0.0.8":{"module_format_version":"0.3","package_digest":"sha256:04","release":"v0.0.8"},"0.0.9":{"module_format_version":"0.4","package_digest":"sha256:02","release":"v0.0.9","withdrawn":"wrong_key"}}}}`
 	idx, err := ReadIndex([]byte(data), digest(data))
 	if err != nil {
 		t.Fatalf("ReadIndex of an index of a later version: %v", err)
 	}
-	if e, err := Entry(idx, "a/b", "0.1.0"); err != nil || e.Release != "v0.1.0" {
-		t.Errorf("Entry of 0.1.0: %v, %v", e, err)
+	for v, release := range map[formatv0.ModuleVersion]formatv0.Release{"0.1.0": "v0.1.0", "0.1.1": "v0.1.1"} {
+		if e, err := Entry(idx, "a/b", v); err != nil || e.Release != release {
+			t.Errorf("Entry of %s: %v, %v", v, e, err)
+		}
 	}
-	if _, err := Entry(idx, "a/b", "0.2.0"); !errors.Is(err, ErrFormat) {
-		t.Errorf("Entry of a later format: %v", err)
+	for _, v := range []formatv0.ModuleVersion{"0.2.0", "0.0.8"} {
+		if _, err := Entry(idx, "a/b", v); !errors.Is(err, ErrFormat) {
+			t.Errorf("Entry of %s, of a format outside the releases': %v", v, err)
+		}
 	}
 	if _, err := Entry(idx, "a/b", "0.0.9"); !errors.Is(err, ErrWithdrawn) {
 		t.Errorf("Entry of a withdrawn version: %v", err)
@@ -372,18 +378,33 @@ func files(t *testing.T, cv *formatv0.CanonicalView, change func(*formatv0.Inven
 }
 
 // A package as a folder holds it reads with an entry of an index and without one, and keeps the
-// inventory when it cannot be read further.
+// inventory when it cannot be read further; a package a build wrote is of the current version of
+// the format alone, and one of a release of the version before it too.
 func TestReadFiles(t *testing.T) {
 	inventory, server := files(t, view(), nil)
-	e := formatv0.Entry{ModuleFormatVersion: "0.4", PackageDigest: Digest(inventory)}
-	for _, entry := range []*formatv0.Entry{nil, &e} {
-		cv, inv, err := ReadFiles(inventory, server, entry)
+	e := formatv0.Entry{ModuleFormatVersion: Format, PackageDigest: Digest(inventory)}
+	in := func(version formatv0.ModuleFormatVersion) (inventory, server []byte, e *formatv0.Entry) {
+		v := view()
+		v.Manifest.ModuleFormatVersion = version
+		inventory, server = files(t, v, nil)
+		return inventory, server, &formatv0.Entry{ModuleFormatVersion: version, PackageDigest: Digest(inventory)}
+	}
+	previousInventory, previousServer, previous := in("0.4")
+	for name, c := range map[string]struct {
+		inventory, server []byte
+		entry             *formatv0.Entry
+	}{
+		"a build's":                         {inventory, server, nil},
+		"a release's":                       {inventory, server, &e},
+		"a release's of the version before": {previousInventory, previousServer, previous},
+	} {
+		cv, inv, err := ReadFiles(c.inventory, c.server, c.entry)
 		if err != nil || cv.Manifest.ID != mod || inv.Version != "0.1.0" {
-			t.Fatalf("ReadFiles with the entry %v: %v", entry, err)
+			t.Fatalf("ReadFiles of %s package: %v", name, err)
 		}
 	}
-	later := func() *formatv0.CanonicalView { v := view(); v.Manifest.ModuleFormatVersion = "0.5"; return v }()
-	laterInventory, laterServer := files(t, later, nil)
+	laterInventory, laterServer, later := in("0.6")
+	olderInventory, olderServer, older := in("0.3")
 	otherServer := []byte(string(server) + " ")
 	for name, c := range map[string]struct {
 		inventory, server []byte
@@ -391,11 +412,14 @@ func TestReadFiles(t *testing.T) {
 		want              error
 		inv               bool
 	}{
-		"another digest":              {inventory, server, &formatv0.Entry{ModuleFormatVersion: "0.4", PackageDigest: Digest([]byte("x"))}, ErrDigest, false},
-		"another format in the entry": {inventory, server, &formatv0.Entry{ModuleFormatVersion: "0.5", PackageDigest: Digest(inventory)}, ErrIdentity, true},
-		"a format outside the window": {laterInventory, laterServer, nil, ErrFormat, true},
-		"another server part":         {inventory, otherServer, nil, ErrDigest, true},
-		"inventory not JSON":          {[]byte("{"), server, nil, nil, false},
+		"another digest":                 {inventory, server, &formatv0.Entry{ModuleFormatVersion: Format, PackageDigest: Digest([]byte("x"))}, ErrDigest, false},
+		"another format in the entry":    {inventory, server, &formatv0.Entry{ModuleFormatVersion: "0.4", PackageDigest: Digest(inventory)}, ErrIdentity, true},
+		"a build's of a later format":    {laterInventory, laterServer, nil, ErrFormat, true},
+		"a build's of the format before": {previousInventory, previousServer, nil, ErrFormat, true},
+		"a release's of a later format":  {laterInventory, laterServer, later, ErrFormat, true},
+		"a release's of an older format": {olderInventory, olderServer, older, ErrFormat, true},
+		"another server part":            {inventory, otherServer, nil, ErrDigest, true},
+		"inventory not JSON":             {[]byte("{"), server, nil, nil, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, inv, err := ReadFiles(c.inventory, c.server, c.entry)
@@ -409,9 +433,6 @@ func TestReadFiles(t *testing.T) {
 	data, entry := pkg(t, other, nil)
 	if _, err := ReadPackage(data, mod, "0.1.0", entry); !errors.Is(err, ErrIdentity) {
 		t.Errorf("an archive of another module: %v", err)
-	}
-	if !Readable("0.4") || Readable("0.3") || Readable("0.5") {
-		t.Error("the window of the format is not 0.4 alone")
 	}
 }
 
@@ -479,5 +500,16 @@ func TestText(t *testing.T) {
 		if got := text(c.change) == base; got != c.same {
 			t.Errorf("%s: the same text %v, want %v", name, got, c.same)
 		}
+	}
+}
+
+// Format is the version of the format text of the spec the bench is built on.
+func TestFormat(t *testing.T) {
+	version, err := fs.ReadFile(spec.Format, "VERSION")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := formatv0.ModuleFormatVersion(bytes.TrimSpace(version)); Format != want {
+		t.Errorf("Format is %s, and the format text of spec is %s", Format, want)
 	}
 }

@@ -40,7 +40,7 @@ func manifest(id string, subject formatv0.Subject, ages []formatv0.AgeCategory, 
 		bands[k].Title = formatv0.Text("Band " + string(bands[k].ID))
 	}
 	return formatv0.Manifest{
-		ModuleFormatVersion: "0.4", ID: formatv0.ModuleID(id), Version: "0.0.1", Title: formatv0.Text("Synthetic " + id),
+		ModuleFormatVersion: pack.Format, ID: formatv0.ModuleID(id), Version: "0.0.1", Title: formatv0.Text("Synthetic " + id),
 		Subject: subject, Audience: formatv0.Audience{AgeCategories: ages, Grades: grades}, Bands: bands,
 		Languages: formatv0.Languages{Explanation: "en"}, Authors: []formatv0.Author{{Name: "The sim bench"}}, License: "Apache-2.0",
 	}

@@ -66,10 +66,12 @@ var ErrModules = errors.New("gate: modules")
 // which release-verify has accepted, and pub the packages of its versions, each checked by the
 // chain of digests from it; with no index, there is no release yet, and every package is new. A
 // package of another version of the format than that version is a transition, whose content the
-// bench does not compare across the formats; a package of a version of the format the bench does
-// not read, which is no transition, is refused: it wants a newer tag of sim. A package that is
-// broken — a server part apart from its inventory, a manifest of another module — is refused, a
-// transition too.
+// bench does not compare across the formats, and of whose published version it reads only the
+// version of the format its entry names; a package of a version of the format the bench does not
+// read, which is no transition, is refused: a newer one wants a newer tag of sim, and one older than
+// pack.Format, which module-kit no longer builds, is refused against any release. A package that is
+// broken is refused: a server part apart from its inventory, a transition too, since the inventory
+// keeps server_part in every version, and a manifest of another module in a version the bench reads.
 func Changes(idx *formatv0.ModuleIndex, pub, packages []Package) ([]Change, error) {
 	byDigest := map[formatv0.Digest]Package{}
 	for _, p := range pub {
@@ -78,7 +80,7 @@ func Changes(idx *formatv0.ModuleIndex, pub, packages []Package) ([]Change, erro
 	var out []Change
 	for _, p := range packages {
 		read, inv, err := readOne(p)
-		if inv == nil || err != nil && !errors.Is(err, pack.ErrFormat) {
+		if inv == nil || err != nil && (!errors.Is(err, pack.ErrFormat) || older(inv.ModuleFormatVersion)) {
 			return nil, err
 		}
 		if slices.ContainsFunc(out, func(c Change) bool { return c.Module == string(inv.ID) }) {
@@ -180,6 +182,11 @@ func semver(a, b formatv0.ModuleVersion) int {
 		}
 	}
 	return 0
+}
+
+// older tells whether a version of the format, MAJOR.MINOR, is older than the one a build writes.
+func older(v formatv0.ModuleFormatVersion) bool {
+	return semver(formatv0.ModuleVersion(v), formatv0.ModuleVersion(pack.Format)) < 0
 }
 
 // publishedText gives the canonical text of a published version, from the published package whose

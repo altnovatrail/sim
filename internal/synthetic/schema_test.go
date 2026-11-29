@@ -7,6 +7,7 @@ import (
 	"path"
 	"testing"
 
+	"github.com/altnovatrail/sim/internal/pack"
 	"github.com/altnovatrail/spec"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
@@ -29,19 +30,20 @@ func canonicalView(t *testing.T) *jsonschema.Schema {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if err := c.AddResource("https://altnovatrail.github.io/spec/format/0.4/"+path.Base(name), doc); err != nil {
+		if err := c.AddResource("https://altnovatrail.github.io/spec/format/"+string(pack.Format)+"/"+path.Base(name), doc); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
-	s, err := c.Compile("https://altnovatrail.github.io/spec/format/0.4/canonical-view.schema.json")
+	s, err := c.Compile("https://altnovatrail.github.io/spec/format/" + string(pack.Format) + "/canonical-view.schema.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	return s
 }
 
-// Every synthetic view is a valid canonical view of the format 0.4: the schema spec gives it holds
-// what the Go types cannot — required members, enums, the shared taxonomy.
+// Every synthetic view is a valid canonical view of the version of the format the bench reads:
+// the schema spec gives it holds what the Go types cannot — required members, enums, the shared
+// taxonomy.
 func TestSchema(t *testing.T) {
 	s := canonicalView(t)
 	for id, view := range views {
