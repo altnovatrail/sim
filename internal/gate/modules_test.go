@@ -96,16 +96,31 @@ func edited(t *testing.T, p Package, folder string, view func(*formatv0.Canonica
 
 const olympiad = "novatrail/olympiad-math"
 
+// areas gives each skill of a view the fallback area of the module's subject, as spec's
+// format/areas.yaml gives it for the subjects of the pinned modules.
+func areas(cv *formatv0.CanonicalView) {
+	fallback := map[formatv0.Subject]formatv0.Area{formatv0.SubjectMathematics: formatv0.AreaNumbers, formatv0.SubjectWriting: formatv0.AreaLanguage}
+	if cv.SkillGraph == nil {
+		return
+	}
+	cv.SkillAreas = formatv0.SkillAreas{}
+	for id := range cv.SkillGraph.Skills {
+		cv.SkillAreas[id] = fallback[cv.Manifest.Subject]
+	}
+}
+
 // moved gives a release of modules as the release after a move of the format would hold it: every
-// package's inventory and manifest name the version the bench reads, the index's entries name it
-// and the new package digests, and nothing else changes, as a move changes nothing but the version.
+// package's inventory and manifest name the version the bench reads, each skill has the fallback
+// area of the module's subject, as a build of that version computes it, the index's entries name
+// the version and the new package digests, and nothing else changes, as a move changes nothing but
+// the version and what a build computes.
 func moved(t *testing.T, idx *formatv0.ModuleIndex, pub []Package) (*formatv0.ModuleIndex, []Package) {
 	t.Helper()
 	to := func(v *formatv0.ModuleFormatVersion) { *v = pack.Format }
 	digests := map[formatv0.Digest]formatv0.Digest{}
 	var out []Package
 	for _, p := range pub {
-		m := edited(t, p, p.Folder, func(cv *formatv0.CanonicalView) { to(&cv.Manifest.ModuleFormatVersion) }, func(inv *formatv0.Inventory) { to(&inv.ModuleFormatVersion) })
+		m := edited(t, p, p.Folder, func(cv *formatv0.CanonicalView) { to(&cv.Manifest.ModuleFormatVersion); areas(cv) }, func(inv *formatv0.Inventory) { to(&inv.ModuleFormatVersion) })
 		digests[pack.Digest(p.Inventory)] = pack.Digest(m.Inventory)
 		out = append(out, m)
 	}
@@ -188,7 +203,7 @@ func TestChanges(t *testing.T) {
 			t.Errorf("a package of a build of the previous version of the format, against the index %v: %v", in != nil, err)
 		}
 	}
-	newer := edited(t, o, "newer", nil, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.6" })
+	newer := edited(t, o, "newer", nil, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.7" })
 	if got, err := Changes(idx, pub, []Package{newer}); err != nil || got[0].State != Transition || got[0].Read != nil {
 		t.Errorf("a transition of the format: %+v, %v", got, err)
 	}

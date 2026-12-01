@@ -306,6 +306,7 @@ func TestRunTemplate(t *testing.T) {
 		},
 		SkillGraph: &formatv0.SkillGraph{Skills: map[formatv0.SkillID]formatv0.Skill{"s": {Assessability: formatv0.SkillAssessabilityVerdict}}},
 		SkillTiers: formatv0.SkillTiers{"s": 1},
+		SkillAreas: formatv0.SkillAreas{"s": formatv0.AreaNumbers},
 		Tasks: map[formatv0.TaskID]formatv0.Task{"tpl": {
 			ID: "tpl", Canvas: formatv0.Canvas{Kind: formatv0.CanvasKindHandwritingSheet}, Band: "only", Difficulty: 3,
 			Skills:   formatv0.Skills{Primary: []formatv0.SkillID{"s"}},

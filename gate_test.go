@@ -278,10 +278,15 @@ func TestGateWhole(t *testing.T) {
 	}
 }
 
+// fallback is the fallback area of each subject of the pinned modules, as spec's format/areas.yaml
+// gives it.
+var fallback = map[formatv0.Subject]formatv0.Area{formatv0.SubjectMathematics: formatv0.AreaNumbers, formatv0.SubjectWriting: formatv0.AreaLanguage}
+
 // folders writes the pinned packages into folders, as the CI of modules unpacks the published ones,
 // each named by its package digest, and gives them by module, with the pinned index: each package
 // and the index as the release after a move of the format would hold them, of the version the
-// bench reads in a package a build wrote, as a move changes nothing but the version.
+// bench reads in a package a build wrote, as a move changes nothing but the version and what a
+// build computes: here the area of each skill, the fallback area of the module's subject.
 func folders(t *testing.T, dir string) (map[string]string, *formatv0.ModuleIndex) {
 	t.Helper()
 	pins, err := published.Pinned()
@@ -316,6 +321,12 @@ func folders(t *testing.T, dir string) (map[string]string, *formatv0.ModuleIndex
 			t.Fatal(err)
 		}
 		cv.Manifest.ModuleFormatVersion, inv.ModuleFormatVersion = pack.Format, pack.Format
+		if cv.SkillGraph != nil {
+			cv.SkillAreas = formatv0.SkillAreas{}
+			for id := range cv.SkillGraph.Skills {
+				cv.SkillAreas[id] = fallback[cv.Manifest.Subject]
+			}
+		}
 		server, err := json.Marshal(cv)
 		if err != nil {
 			t.Fatal(err)

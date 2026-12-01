@@ -26,8 +26,9 @@ func ptr[T any](v T) *T { return &v }
 // a rubric and retired, a prerequisite from the module and an anchor skill; a task on a sheet with
 // a trap, a leading question and items of their own skills, one checked as a time, a task on a
 // workbook with a choice whose options stand in the check and a predicate, a choice whose options
-// stand beside the check, a task with a rubric, a template with three instances, and lessons.
-// Synthetic, as every example in NovaTrail is.
+// stand beside the check, a task with a rubric, a template with three instances, and lessons; the
+// areas of the skills, one named, and a reading list, which the bench does not read. Synthetic, as
+// every example in NovaTrail is.
 func view() *formatv0.CanonicalView {
 	sheet := formatv0.Canvas{Kind: formatv0.CanvasKindHandwritingSheet}
 	workbook := formatv0.Canvas{Kind: formatv0.CanvasKindWorkbook}
@@ -41,11 +42,13 @@ func view() *formatv0.CanonicalView {
 			Skills: map[formatv0.SkillID]formatv0.Skill{
 				"a": {Assessability: formatv0.SkillAssessabilityVerdict, Teaches: []formatv0.SharedTaxonomy{"core.x"}},
 				"b": {Assessability: formatv0.SkillAssessabilityVerdict, Prerequisites: []string{"a", "core.y"}},
-				"r": {Assessability: formatv0.SkillAssessabilityRubric},
+				"r": {Assessability: formatv0.SkillAssessabilityRubric, Area: ptr(formatv0.AreaLanguage)},
 			},
 			RetiredSkills: map[formatv0.SkillID]formatv0.RetiredSkill{"old": {ReplacedBy: []formatv0.SkillID{"a"}}},
 		},
-		SkillTiers: formatv0.SkillTiers{"a": 1, "b": 2, "r": 1},
+		SkillTiers:  formatv0.SkillTiers{"a": 1, "b": 2, "r": 1},
+		SkillAreas:  formatv0.SkillAreas{"a": formatv0.AreaNumbers, "b": formatv0.AreaNumbers, "r": formatv0.AreaLanguage},
+		ReadingList: &formatv0.ReadingList{Books: []formatv0.Book{{Title: "A Synthetic Book", Author: "The sim bench", Helps: "Counting.", Skills: []formatv0.SkillID{"a"}}}},
 		Tasks: map[formatv0.TaskID]formatv0.Task{
 			"t-sheet": {
 				ID: "t-sheet", Canvas: sheet, Band: "low", Difficulty: 3, Skills: formatv0.Skills{Primary: []formatv0.SkillID{"a"}},
@@ -335,14 +338,14 @@ func gzipped(t *testing.T, data []byte) []byte {
 }
 
 // An index is read by the places of its members whatever its version; an entry is given only if
-// the bench reads its version in a release: the current one, or the one before it.
+// the bench reads its version in a release: the current one, the one before it, or 0.4 of the pin.
 func TestIndex(t *testing.T) {
-	data := `{"module_format_version":"0.6","modules":{"a/b":{"0.1.0":{"module_format_version":"0.4","package_digest":"sha256:00","release":"v0.1.0","added":"later"},"0.1.1":{"module_format_version":"0.5","package_digest":"sha256:03","release":"v0.1.1"},"0.2.0":{"module_format_version":"0.6","package_digest":"sha256:01","release":"v0.2.0"},"0.0.8":{"module_format_version":"0.3","package_digest":"sha256:04","release":"v0.0.8"},"0.0.9":{"module_format_version":"0.4","package_digest":"sha256:02","release":"v0.0.9","withdrawn":"wrong_key"}}}}`
+	data := `{"module_format_version":"0.7","modules":{"a/b":{"0.1.0":{"module_format_version":"0.4","package_digest":"sha256:00","release":"v0.1.0","added":"later"},"0.1.1":{"module_format_version":"0.5","package_digest":"sha256:03","release":"v0.1.1"},"0.1.2":{"module_format_version":"0.6","package_digest":"sha256:05","release":"v0.1.2"},"0.2.0":{"module_format_version":"0.7","package_digest":"sha256:01","release":"v0.2.0"},"0.0.8":{"module_format_version":"0.3","package_digest":"sha256:04","release":"v0.0.8"},"0.0.9":{"module_format_version":"0.4","package_digest":"sha256:02","release":"v0.0.9","withdrawn":"wrong_key"}}}}`
 	idx, err := ReadIndex([]byte(data), digest(data))
 	if err != nil {
 		t.Fatalf("ReadIndex of an index of a later version: %v", err)
 	}
-	for v, release := range map[formatv0.ModuleVersion]formatv0.Release{"0.1.0": "v0.1.0", "0.1.1": "v0.1.1"} {
+	for v, release := range map[formatv0.ModuleVersion]formatv0.Release{"0.1.0": "v0.1.0", "0.1.1": "v0.1.1", "0.1.2": "v0.1.2"} {
 		if e, err := Entry(idx, "a/b", v); err != nil || e.Release != release {
 			t.Errorf("Entry of %s: %v, %v", v, e, err)
 		}
@@ -379,7 +382,7 @@ func files(t *testing.T, cv *formatv0.CanonicalView, change func(*formatv0.Inven
 
 // A package as a folder holds it reads with an entry of an index and without one, and keeps the
 // inventory when it cannot be read further; a package a build wrote is of the current version of
-// the format alone, and one of a release of the version before it too.
+// the format alone, and one of a release of the version before it, or of 0.4 of the pin, too.
 func TestReadFiles(t *testing.T) {
 	inventory, server := files(t, view(), nil)
 	e := formatv0.Entry{ModuleFormatVersion: Format, PackageDigest: Digest(inventory)}
@@ -389,7 +392,8 @@ func TestReadFiles(t *testing.T) {
 		inventory, server = files(t, v, nil)
 		return inventory, server, &formatv0.Entry{ModuleFormatVersion: version, PackageDigest: Digest(inventory)}
 	}
-	previousInventory, previousServer, previous := in("0.4")
+	previousInventory, previousServer, previous := in("0.5")
+	pinnedInventory, pinnedServer, pinned := in("0.4")
 	for name, c := range map[string]struct {
 		inventory, server []byte
 		entry             *formatv0.Entry
@@ -397,13 +401,14 @@ func TestReadFiles(t *testing.T) {
 		"a build's":                         {inventory, server, nil},
 		"a release's":                       {inventory, server, &e},
 		"a release's of the version before": {previousInventory, previousServer, previous},
+		"a release's of the pinned version": {pinnedInventory, pinnedServer, pinned},
 	} {
 		cv, inv, err := ReadFiles(c.inventory, c.server, c.entry)
 		if err != nil || cv.Manifest.ID != mod || inv.Version != "0.1.0" {
 			t.Fatalf("ReadFiles of %s package: %v", name, err)
 		}
 	}
-	laterInventory, laterServer, later := in("0.6")
+	laterInventory, laterServer, later := in("0.7")
 	olderInventory, olderServer, older := in("0.3")
 	otherServer := []byte(string(server) + " ")
 	for name, c := range map[string]struct {
@@ -413,9 +418,10 @@ func TestReadFiles(t *testing.T) {
 		inv               bool
 	}{
 		"another digest":                 {inventory, server, &formatv0.Entry{ModuleFormatVersion: Format, PackageDigest: Digest([]byte("x"))}, ErrDigest, false},
-		"another format in the entry":    {inventory, server, &formatv0.Entry{ModuleFormatVersion: "0.4", PackageDigest: Digest(inventory)}, ErrIdentity, true},
+		"another format in the entry":    {inventory, server, &formatv0.Entry{ModuleFormatVersion: "0.5", PackageDigest: Digest(inventory)}, ErrIdentity, true},
 		"a build's of a later format":    {laterInventory, laterServer, nil, ErrFormat, true},
 		"a build's of the format before": {previousInventory, previousServer, nil, ErrFormat, true},
+		"a build's of the pinned format": {pinnedInventory, pinnedServer, nil, ErrFormat, true},
 		"a release's of a later format":  {laterInventory, laterServer, later, ErrFormat, true},
 		"a release's of an older format": {olderInventory, olderServer, older, ErrFormat, true},
 		"another server part":            {inventory, otherServer, nil, ErrDigest, true},
@@ -437,7 +443,8 @@ func TestReadFiles(t *testing.T) {
 }
 
 // The canonical text changes with what the bench reads — a task tagged to another skill, the
-// numbers of an instance — and not with a text for the learner or the version.
+// numbers of an instance — and not with a text for the learner, the version, the area of a skill or
+// the reading list.
 func TestText(t *testing.T) {
 	text := func(change func(*formatv0.CanonicalView)) string {
 		t.Helper()
@@ -462,6 +469,13 @@ func TestText(t *testing.T) {
 		same   bool
 	}{
 		"the version": {func(v *formatv0.CanonicalView) { v.Manifest.Version = "0.2.0" }, true},
+		"the area of a skill": {func(v *formatv0.CanonicalView) {
+			s := v.SkillGraph.Skills["a"]
+			s.Area = ptr(formatv0.AreaLogic)
+			v.SkillGraph.Skills["a"] = s
+			v.SkillAreas["a"] = formatv0.AreaLogic
+		}, true},
+		"the reading list": {func(v *formatv0.CanonicalView) { v.ReadingList = nil }, true},
 		"an explanation of a lesson": {func(v *formatv0.CanonicalView) {
 			v.Lessons["l-child"].Segments[0].Explanation[0] = formatv0.ExplanationPart{Text: ptr(formatv0.Text("another"))}
 		}, true},
