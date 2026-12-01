@@ -82,7 +82,9 @@ func slotOf(kind formatv0.CheckKind, options int) formatv0.AnswerSlot {
 // bands of grades 1–6 — one answered by a choice of four options, one by a number, one by a
 // predicate, and one by a time that rests on the anchor skill and on the first —, a task of
 // each skill at difficulties 1, 3 and 5 on each band, with a leading question at difficulty 5, and
-// a lesson of each skill on the middle band.
+// a lesson of each skill on the middle band. The skill answered by a predicate names the area
+// logic, the others take the subject's fallback, and a reading list of two books stands beside
+// them: the bench reads neither, and the view holds both so that a test runs a package with them.
 func SheetView() *formatv0.CanonicalView {
 	bands := []formatv0.Band{
 		{ID: "grades-1-2", Grades: []formatv0.Grade{1, 2}},
@@ -94,12 +96,17 @@ func SheetView() *formatv0.CanonicalView {
 		SkillGraph: &formatv0.SkillGraph{Skills: map[formatv0.SkillID]formatv0.Skill{
 			"choosing":  skill("Choosing", formatv0.SkillAssessabilityVerdict),
 			"counting":  skill("Counting", formatv0.SkillAssessabilityVerdict),
-			"proving":   skill("Proving", formatv0.SkillAssessabilityVerdict),
+			"proving":   {Title: "Proving", Assessability: formatv0.SkillAssessabilityVerdict, Area: ptr(formatv0.AreaLogic)},
 			"on-anchor": skill("On the anchor", formatv0.SkillAssessabilityVerdict, "choosing", Anchor),
 		}},
 		SkillTiers: formatv0.SkillTiers{"choosing": 1, "counting": 1, "proving": 1, "on-anchor": 2},
-		Tasks:      map[formatv0.TaskID]formatv0.Task{},
-		Lessons:    map[formatv0.LessonID]formatv0.Lesson{},
+		SkillAreas: formatv0.SkillAreas{"choosing": formatv0.AreaNumbers, "counting": formatv0.AreaNumbers, "proving": formatv0.AreaLogic, "on-anchor": formatv0.AreaNumbers},
+		ReadingList: &formatv0.ReadingList{Books: []formatv0.Book{
+			{Title: "A Synthetic Book of Counting", Author: "The sim bench", Helps: "Counting on, one by one.", Skills: []formatv0.SkillID{"counting"}},
+			{Title: "A Synthetic Book of Proofs", Author: "The sim bench", Helps: "Reasons, step by step.", Areas: []formatv0.Area{formatv0.AreaLogic}},
+		}},
+		Tasks:   map[formatv0.TaskID]formatv0.Task{},
+		Lessons: map[formatv0.LessonID]formatv0.Lesson{},
 	}
 	cv.Manifest.Dependencies = []formatv0.SharedTaxonomy{formatv0.SharedTaxonomy(Anchor)}
 	slots := map[formatv0.SkillID]formatv0.AnswerSlot{
@@ -147,6 +154,7 @@ func WorkbookView() *formatv0.CanonicalView {
 			"compare":   skill("Compare", formatv0.SkillAssessabilityVerdict, "remainder"),
 		}},
 		SkillTiers: formatv0.SkillTiers{"tables": 1, "remainder": 2, "compare": 3},
+		SkillAreas: formatv0.SkillAreas{"tables": formatv0.AreaNumbers, "remainder": formatv0.AreaNumbers, "compare": formatv0.AreaNumbers},
 		Tasks:      map[formatv0.TaskID]formatv0.Task{},
 		Lessons:    map[formatv0.LessonID]formatv0.Lesson{},
 	}
@@ -195,6 +203,7 @@ func EssaysView() *formatv0.CanonicalView {
 			"improving":           skill("Improving", formatv0.SkillAssessabilityRubric, "writing"),
 		}},
 		SkillTiers: formatv0.SkillTiers{"choosing-a-sentence": 1, "reading": 1, "writing": 2, "improving": 3},
+		SkillAreas: formatv0.SkillAreas{"choosing-a-sentence": formatv0.AreaLanguage, "reading": formatv0.AreaLanguage, "writing": formatv0.AreaLanguage, "improving": formatv0.AreaLanguage},
 		Tasks:      map[formatv0.TaskID]formatv0.Task{},
 		Lessons:    map[formatv0.LessonID]formatv0.Lesson{},
 	}
