@@ -30,8 +30,8 @@ func TestGate(t *testing.T) {
 	if got := run([]string{"gate", "libraries", "gate.json"}, &stdout, &stderr); got != 0 {
 		t.Fatalf("sim gate libraries = %d: %s", got, stderr.String())
 	}
-	want := "github.com/altnovatrail/engine altnovatrail/engine 26e38d88ecd517dfb6b7bef1ee23287746c7b101\n" +
-		"github.com/altnovatrail/learner-model altnovatrail/learner-model 5d7070fc96c56d62ed316b7644257d62542d7ceb\n"
+	want := "github.com/altnovatrail/engine altnovatrail/engine 6d90afdbb65b3ebd2a23713999b4a97b26d714df v0.1.24\n" +
+		"github.com/altnovatrail/learner-model altnovatrail/learner-model 63e4d014f40216e9e6c612528c4d73d4e46cbb5a v0.1.23\n"
 	if stdout.String() != want {
 		t.Errorf("sim gate libraries wrote\n%s", stdout.String())
 	}
@@ -162,8 +162,8 @@ func TestGateWhole(t *testing.T) {
 	for k := range 2 {
 		f := &bench.File{Header: bench.Header{Set: seed.Working, Rule: "engine", Invariants: true, Part: bench.Part{K: k, N: 2},
 			Populations: gate.Populations, Learners: gate.Learners, Repeat: true, Libraries: map[string]string{
-				"github.com/altnovatrail/engine":        "26e38d88ecd517dfb6b7bef1ee23287746c7b101",
-				"github.com/altnovatrail/learner-model": "5d7070fc96c56d62ed316b7644257d62542d7ceb",
+				"github.com/altnovatrail/engine":        "6d90afdbb65b3ebd2a23713999b4a97b26d714df",
+				"github.com/altnovatrail/learner-model": "63e4d014f40216e9e6c612528c4d73d4e46cbb5a",
 			}}}
 		for _, cell := range gate.Cells() {
 			pop, graph, _ := strings.Cut(cell, "/")
@@ -219,8 +219,8 @@ func TestGateWhole(t *testing.T) {
 		t.Errorf("sim gate check -exact = %d:\n%.400s", got, stdout.String())
 	}
 	// The parts held to the build's commits: their own pass, another's refuses them.
-	same := []string{"-commit", "github.com/altnovatrail/engine=26e38d88ecd517dfb6b7bef1ee23287746c7b101",
-		"-commit", "github.com/altnovatrail/learner-model=5d7070fc96c56d62ed316b7644257d62542d7ceb"}
+	same := []string{"-commit", "github.com/altnovatrail/engine=6d90afdbb65b3ebd2a23713999b4a97b26d714df",
+		"-commit", "github.com/altnovatrail/learner-model=63e4d014f40216e9e6c612528c4d73d4e46cbb5a"}
 	if got := run(append(append([]string{"gate", "check", "-exact"}, same...), args...), &stdout, &stderr); got != 0 {
 		t.Errorf("sim gate check -exact on the parts' commits = %d: %s", got, stderr.String())
 	}
@@ -256,8 +256,8 @@ func TestGateWhole(t *testing.T) {
 	}
 	modules := &bench.File{Header: bench.Header{Set: seed.Working, Rule: "engine", Invariants: true, Populations: gate.Populations, Learners: gate.Learners, Repeat: true, Packages: pins,
 		Libraries: map[string]string{
-			"github.com/altnovatrail/engine":        "26e38d88ecd517dfb6b7bef1ee23287746c7b101",
-			"github.com/altnovatrail/learner-model": "5d7070fc96c56d62ed316b7644257d62542d7ceb",
+			"github.com/altnovatrail/engine":        "6d90afdbb65b3ebd2a23713999b4a97b26d714df",
+			"github.com/altnovatrail/learner-model": "63e4d014f40216e9e6c612528c4d73d4e46cbb5a",
 		}}}
 	for _, cell := range bench.CellsOn(gate.Populations, pins) {
 		pop, graph, _ := strings.Cut(cell, "/")

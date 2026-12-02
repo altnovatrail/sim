@@ -49,7 +49,7 @@ func TestRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.Header.Set != seed.Working || f.Header.Rule != "engine" || f.Header.Libraries[Libraries[0]] != "v0.1.23-0.20261202042836-5d7070fc96c5" || f.Header.Libraries[Libraries[1]] != "v0.1.24-0.20261202075434-26e38d88ecd5" {
+	if f.Header.Set != seed.Working || f.Header.Rule != "engine" || f.Header.Libraries[Libraries[0]] != "v0.1.23" || f.Header.Libraries[Libraries[1]] != "v0.1.24" {
 		t.Errorf("the header %+v", f.Header)
 	}
 	var cells []string
