@@ -174,11 +174,11 @@ func TestTargetUnread(t *testing.T) {
 
 // A judgement goes by the target its criterion wrote down and by no other: model-fair-1 names
 // M11.same, no other judgement names a target, and a candidate of a judgement with a target names
-// no group or goal.
+// no group or aim.
 func TestTargetRefuses(t *testing.T) {
 	usual(t)
-	cand := func(group, goal string) Candidate {
-		return Candidate{Name: "c", File: fairCandidate(seed.Working, baseSide, soon), Group: group, Goal: goal}
+	cand := func(group, aim string) Candidate {
+		return Candidate{Name: "c", File: fairCandidate(seed.Working, baseSide, soon), Group: group, Aim: aim}
 	}
 	for name, c := range map[string]struct {
 		change func(*Input)
@@ -188,8 +188,8 @@ func TestTargetRefuses(t *testing.T) {
 		"no judgement":           {func(in *Input) { in.Judgement = "" }, `the judgement "" names the target`},
 		"no target":              {func(in *Input) { in.Target = "" }, `the judgement model-fair-1 goes by the target M11.same, which its file is to name, and it names ""`},
 		"another target":         {func(in *Input) { in.Target = "M11.band" }, `and it names "M11.band"`},
-		"a group":                {func(in *Input) { in.Candidates[0] = cand("still", "") }, "candidate c names a group or a goal"},
-		"a goal":                 {func(in *Input) { in.Candidates[0] = cand("", "lag") }, "candidate c names a group or a goal"},
+		"a group":                {func(in *Input) { in.Candidates[0] = cand("still", "") }, "candidate c names a group or an aim"},
+		"an aim":                 {func(in *Input) { in.Candidates[0] = cand("", "lag") }, "candidate c names a group or an aim"},
 		"the engine's criterion": {func(in *Input) { in.Criterion = Engine }, "the judgement model-fair-1 is not of the criterion engine"},
 	} {
 		in := fairInput(cand("", ""))

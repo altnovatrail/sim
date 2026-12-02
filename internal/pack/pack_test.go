@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/altnovatrail/engine"
 	learnermodel "github.com/altnovatrail/learner-model"
 	"github.com/altnovatrail/sim/internal/seed"
 	"github.com/altnovatrail/spec"
@@ -27,8 +28,8 @@ func ptr[T any](v T) *T { return &v }
 // a trap, a leading question and items of their own skills, one checked as a time, a task on a
 // workbook with a choice whose options stand in the check and a predicate, a choice whose options
 // stand beside the check, a task with a rubric, a template with three instances, and lessons; the
-// areas of the skills, one named, and a reading list, which the bench does not read. Synthetic, as
-// every example in NovaTrail is.
+// areas of the skills, one also named on its skill, and a reading list, which the bench does not
+// read. Synthetic, as every example in NovaTrail is.
 func view() *formatv0.CanonicalView {
 	sheet := formatv0.Canvas{Kind: formatv0.CanvasKindHandwritingSheet}
 	workbook := formatv0.Canvas{Kind: formatv0.CanvasKindWorkbook}
@@ -114,6 +115,16 @@ func TestTranslate(t *testing.T) {
 	if !slices.Equal(m.Graph.Skills[0].Teaches, []string{"core.x"}) || len(m.Graph.Retired) != 1 || m.Graph.Retired[0].ReplacedBy[0] != mod+"/skill/a" {
 		t.Errorf("teaches %v, retired %v", m.Graph.Skills[0].Teaches, m.Graph.Retired)
 	}
+	areas := []engine.SkillArea{{Skill: mod + "/skill/a", Area: "numbers"}, {Skill: mod + "/skill/b", Area: "numbers"}, {Skill: mod + "/skill/r", Area: "language"}}
+	if !slices.Equal(m.Areas, areas) {
+		t.Errorf("areas %v, want %v: the package's skill_areas, by full ID", m.Areas, areas)
+	}
+	if got := Needs(m.Graph, mod+"/skill/b"); !slices.Equal(got, []string{mod + "/skill/a"}) {
+		t.Errorf("b needs %v: a of its module, and no anchor", got)
+	}
+	if got := Needs(m.Graph, mod+"/skill/a"); len(got) != 0 {
+		t.Errorf("a needs %v", got)
+	}
 
 	sheet, err := m.Task(mod + "/task/t-sheet")
 	if err != nil {
@@ -180,6 +191,22 @@ func TestTranslate(t *testing.T) {
 	}
 }
 
+// A package with no skill_areas, as those of format 0.4 are, gives every skill the fallback area of
+// its manifest's subject.
+func TestTranslateFallbackAreas(t *testing.T) {
+	for subject, area := range map[formatv0.Subject]string{formatv0.SubjectMathematics: "numbers", formatv0.SubjectWriting: "language", formatv0.SubjectPhysics: "science"} {
+		cv := view()
+		cv.SkillAreas, cv.Manifest.Subject = nil, subject
+		m, err := Translate(cv)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(m.Areas) != 3 || slices.ContainsFunc(m.Areas, func(a engine.SkillArea) bool { return a.Area != area }) {
+			t.Errorf("%s: areas %v, want %s for each skill", subject, m.Areas, area)
+		}
+	}
+}
+
 // What a canonical view may hold that the bench cannot translate: each fails with ErrTranslate.
 func TestTranslateRefuses(t *testing.T) {
 	cases := map[string]func(*formatv0.CanonicalView){
@@ -203,6 +230,7 @@ func TestTranslateRefuses(t *testing.T) {
 			cv.Tasks["t-rubric"] = task
 		},
 		"a template with no instance": func(cv *formatv0.CanonicalView) { cv.Instances = nil },
+		"a skill with no area":        func(cv *formatv0.CanonicalView) { delete(cv.SkillAreas, "b") },
 		"a lesson of a missing task": func(cv *formatv0.CanonicalView) {
 			l := cv.Lessons["l-adult"]
 			l.Segments = []formatv0.Segment{{Task: ptr(formatv0.TaskID("t-missing"))}}

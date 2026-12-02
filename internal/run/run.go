@@ -98,6 +98,19 @@ type Record struct {
 	// Corrected is the first answers before the adult corrected the module level, 0 when no adult
 	// did (C-).
 	Corrected int
+	// Goal are the items of the goal for the tutor the run watches, in their order (Aim).
+	Goal []Reach
+}
+
+// Reach is an item of the goal for the tutor a run watches: the item; the skills by full ID whose
+// mastery reaches it, as they stood when the goal was set — a skill item's skill, or the skills that
+// replaced a retired one; an area item's skills the preview of the goal named, the five the tutor
+// is shown —; and the first answers of items with a verdict by the end of the attempt after which
+// the model held every one of them mastered at once, -1 while it has not.
+type Reach struct {
+	Item    engine.GoalItem
+	Skills  []string
+	Answers int
 }
 
 // Run is a learner's run in progress: the model's state and what api keeps of the learner.
@@ -115,6 +128,10 @@ type Run struct {
 	verdicts []string // the skills with a verdict of the modules, by full ID, for the ceiling
 	// choose is the engine's rule: engine.Choose, or a test's.
 	choose func(engine.Input) (engine.Choice, error)
+	// goal is the goal for the tutor every input gives the engine once the run has set it, and
+	// watches the items whose reach the run records; aimed tells that the run has set them.
+	goal, watches []engine.GoalItem
+	aimed         bool
 
 	state      learnermodel.State
 	runs       []engine.Run
@@ -150,7 +167,7 @@ func New(l *learner.Learner, modules []*pack.Module, limit Limit) (*Run, error) 
 	r.modules = slices.SortedFunc(slices.Values(modules), func(x, y *pack.Module) int { return strings.Compare(x.ID, y.ID) })
 	for _, m := range r.modules {
 		pool, lessons := m.ForAge(l.Age)
-		r.suited = append(r.suited, engine.Module{Graph: m.Graph, Pool: pool, Lessons: lessons})
+		r.suited = append(r.suited, engine.Module{Graph: m.Graph, Pool: pool, Lessons: lessons, Areas: m.Areas})
 		for _, c := range pool {
 			if t, err := m.Task(c.Task.ID); err == nil && t.Rubric {
 				r.rubrics[c.Task.ID] = true
@@ -176,6 +193,15 @@ func New(l *learner.Learner, modules []*pack.Module, limit Limit) (*Run, error) 
 // Use sets the rule that chooses in the run; a new run chooses by the engine.
 func (r *Run) Use(rule Rule) *Run {
 	r.rule = rule
+	return r
+}
+
+// Aim has the run set the goal for the tutor before the learner's first choice, at its time, as an
+// adult sets it — every input from then on gives the engine sets —, and record the reach of each
+// item of watches from then: the items it sets, or, on the same learners with no goal, the items
+// whose time to the goal is read against them. A new run sets no goal and watches nothing.
+func (r *Run) Aim(sets, watches []engine.GoalItem) *Run {
+	r.goal, r.watches = slices.Clone(sets), slices.Clone(watches)
 	return r
 }
 
@@ -230,6 +256,11 @@ func (r *Run) Step() error {
 		return nil
 	}
 	r.rec.Days = day
+	if !r.aimed {
+		if err := r.aim(at); err != nil {
+			return err
+		}
+	}
 	for i := range r.runs {
 		if r.runs[i].End == engine.RunOpen && at >= r.runStarts[i]+abandonAfter {
 			r.runs[i].End, r.runs[i].EndedAt = engine.RunAbandoned, r.runStarts[i]+abandonAfter
@@ -507,7 +538,7 @@ func (r *Run) input(at int64) (engine.Input, error) {
 	}
 	return engine.Input{
 		Time: at, Readout: ro, Modules: r.suited, Runs: slices.Clone(r.runs), RubricDone: slices.Clone(r.rubricDone),
-		Last: r.last, HasLast: r.hasLast, Summary: r.summary(),
+		Last: r.last, HasLast: r.hasLast, Summary: r.summary(), Goal: slices.Clone(r.goal),
 	}, nil
 }
 
@@ -519,6 +550,10 @@ func (r *Run) summary() engine.Summary {
 	}
 	for _, id := range slices.Sorted(maps.Keys(r.choices)) {
 		s.Modules = append(s.Modules, engine.ModuleChoices{Module: id, Choices: r.choices[id]})
+		// Every choice of the bench is one across the modules: its learner chooses no module's tasks
+		// and no skill on the map, so the count across them is the sum of the modules' counts, a
+		// lesson once.
+		s.AcrossChoices += r.choices[id]
 	}
 	ids, ats := r.l.Solved()
 	for i, id := range ids {
@@ -584,6 +619,7 @@ func (r *Run) close(m *pack.Module, t *pack.Task, a learner.Attempt, code engine
 	for _, res := range a.Items {
 		r.rec.Answers += b2i(res.Place > 0)
 	}
+	r.reach()
 	return &got, nil
 }
 

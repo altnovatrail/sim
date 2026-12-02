@@ -34,17 +34,17 @@ const Decisive = 2000
 var ErrCriterion = errors.New("criterion")
 
 // Candidate is a candidate rule: its file of results on the learners of the base, the group of the
-// score it names its own, its goal, if it names one of the model's, and what the choice among equals
+// score it names its own, its aim, if it names one of the model's, and what the choice among equals
 // reads — the constants it changes, whether it adds a field to the model's state or the engine's
 // input, and its distance from the base, in the author's order. In a pair it names the library whose
-// goal it is. EqualOn are the graphs, by the IDs of their modules joined by "+", on which it claims to
+// aim it is. EqualOn are the graphs, by the IDs of their modules joined by "+", on which it claims to
 // give the same runs as the base: there every learner's sums are the base's, or it fails the check
 // "neutral".
 type Candidate struct {
 	Name      string
 	File      *bench.File
 	Group     string
-	Goal      string
+	Aim       string
 	Constants int
 	NewField  bool
 	Distance  int
@@ -105,7 +105,7 @@ func (p Pin) String() string {
 
 // Check is one check of a candidate: a constraint on a cell and a number, or on its run.
 type Check struct {
-	Kind    string // invariants, floor, no worse, goal, neutral, fair
+	Kind    string // invariants, floor, no worse, aim, neutral, fair
 	Cell    string
 	Number  string
 	Met     bool
@@ -301,11 +301,11 @@ func (in Input) check() error {
 		if c.Group != "" && !slices.ContainsFunc(groupsOf(in.Criterion, c.Library), func(g group) bool { return g.id == c.Group }) {
 			return fmt.Errorf("%w: candidate %s names group %q, which its criterion does not have", ErrCriterion, c.Name, c.Group)
 		}
-		if c.Goal != "" && !slices.Contains([]string{"lag", "corridor", "settle"}, c.Goal) {
-			return fmt.Errorf("%w: candidate %s names goal %q: lag, corridor or settle", ErrCriterion, c.Name, c.Goal)
+		if c.Aim != "" && !slices.Contains([]string{"lag", "corridor", "settle"}, c.Aim) {
+			return fmt.Errorf("%w: candidate %s names the aim %q: lag, corridor or settle", ErrCriterion, c.Name, c.Aim)
 		}
-		if c.Goal != "" && (in.Criterion == Engine || in.Criterion == Pair && c.Library != Model) {
-			return fmt.Errorf("%w: candidate %s names a goal of the model, and the engine has no goal number", ErrCriterion, c.Name)
+		if c.Aim != "" && (in.Criterion == Engine || in.Criterion == Pair && c.Library != Model) {
+			return fmt.Errorf("%w: candidate %s names an aim of the model, and the engine has no number for an aim", ErrCriterion, c.Name)
 		}
 		if in.Criterion == Pair && c.Library != Model && c.Library != Engine {
 			return fmt.Errorf("%w: candidate %s of a pair names library %q: model or engine", ErrCriterion, c.Name, c.Library)

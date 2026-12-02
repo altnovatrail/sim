@@ -69,6 +69,9 @@ type Line struct {
 	// Fair is the trace of M11 of the learner's run, under the engine, in a cell of fairness by the grade
 	// alone: no other line has it, and theirs stay the bytes they were.
 	Fair *measure.Trace `json:"fair,omitempty"`
+	// Goal is the trace of E7 and E8 of the learner's run, in a cell of the goal for the tutor that
+	// watches an item alone: no other line has it.
+	Goal *measure.GoalTrace `json:"goal,omitempty"`
 }
 
 // Config is what to run: the populations by name, the learners of each graph, the set and the rule;
@@ -225,6 +228,9 @@ func Run(c Config, w io.Writer) error {
 		if p.Fair() && c.Rule == run.Ceiling {
 			return fmt.Errorf("%w: the ceiling of the engine does not run %s, a population of fairness: M11 has no path", ErrBench, name)
 		}
+		if (len(p.Sets) > 0 || len(p.Watches) > 0) && c.Rule == run.Ceiling {
+			return fmt.Errorf("%w: the ceiling of the engine does not run %s, a population of the goal for the tutor: it chooses toward no goal", ErrBench, name)
+		}
 		pops = append(pops, p)
 	}
 	var taken []published.Package
@@ -296,7 +302,11 @@ func runOne(c Config, p population.Population, mods []*pack.Module, n int) (*run
 	if err != nil {
 		return nil, err
 	}
-	return r.Use(c.Rule).All()
+	sets, watches, err := p.Goal(mods)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrBench, err)
+	}
+	return r.Use(c.Rule).Aim(sets, watches).All()
 }
 
 // checkOf gives the check of the invariants of the n-th learner of a cell: I1 by taking each choice
@@ -323,6 +333,7 @@ func one(c Config, p population.Population, graph []string, mods []*pack.Module,
 		if p.Fair() {
 			line.Fair = measure.Traced(rec)
 		}
+		line.Goal = measure.Goaled(rec)
 		for _, b := range checkOf(n)(rec) {
 			line.Breaches = append(line.Breaches, b.String())
 		}
@@ -625,4 +636,69 @@ func show(v measure.Value, x float64) string {
 		return "-"
 	}
 	return fmt.Sprintf("%.6g", x)
+}
+
+// GoalCell is a cell of the goal for the tutor read in pairs, on one item it sets: the learner n
+// with the goal against the learner n of its twin, the same learner with the empty goal. The
+// resamples are drawn by the twin's cell, so that every cell of the goal resamples the same n.
+type GoalCell struct {
+	// Cell and Population are the goal's; Twin is its twin's cell; Item the item, as a trace names it.
+	Cell, Population, Twin, Item string
+	Graph                        []string
+	Pairs                        []measure.Sums
+	N                            []int
+}
+
+// Goal reads the cells of the goal for the tutor of a file in pairs, in the order of the file: the
+// cell of each population that sets a goal and has a twin, on each item it watches, against the
+// twin's cell on the same graph and the same item, the same learners in the same order, every line
+// with its trace. A file with none gives none.
+func Goal(f *File) ([]GoalCell, error) {
+	cells := map[string][]Line{}
+	var order []string
+	for _, l := range f.Lines {
+		p, _ := population.Named(l.Population)
+		if len(p.Watches) == 0 {
+			continue
+		}
+		if l.Goal == nil || len(l.Goal.Items) != len(p.Watches) {
+			return nil, fmt.Errorf("%w: learner %s/%d of the goal has no trace of its %d items", ErrBench, cellOf(l), l.N, len(p.Watches))
+		}
+		cell := cellOf(l)
+		if _, ok := cells[cell]; !ok {
+			order = append(order, cell)
+		}
+		cells[cell] = append(cells[cell], l)
+	}
+	var out []GoalCell
+	for _, cell := range order {
+		lines := cells[cell]
+		p, _ := population.Named(lines[0].Population)
+		if p.Twin == "" || len(p.Sets) == 0 {
+			continue
+		}
+		twin := p.Twin + "/" + strings.Join(lines[0].Graph, "+")
+		twins := cells[twin]
+		if len(twins) != len(lines) {
+			return nil, fmt.Errorf("%w: cell %s has %d learners, and its twin %s %d", ErrBench, cell, len(lines), twin, len(twins))
+		}
+		for i := range p.Watches {
+			c := GoalCell{Cell: cell, Population: p.Name, Twin: twin, Item: lines[0].Goal.Items[i].Item, Graph: lines[0].Graph}
+			for k, l := range lines {
+				g := l.Goal.Items[i]
+				j := slices.IndexFunc(twins[k].Goal.Items, func(r measure.GoalReach) bool { return r.Item == g.Item })
+				switch {
+				case twins[k].N != l.N:
+					return nil, fmt.Errorf("%w: learner %s/%d against %s/%d: not the same learner", ErrBench, cell, l.N, twin, twins[k].N)
+				case g.Item != c.Item:
+					return nil, fmt.Errorf("%w: learner %s/%d watches %s, and the cell %s", ErrBench, cell, l.N, g.Item, c.Item)
+				case j < 0:
+					return nil, fmt.Errorf("%w: learner %s/%d of the twin watches no %s", ErrBench, twin, l.N, g.Item)
+				}
+				c.Pairs, c.N = append(c.Pairs, measure.GoalPair(g, twins[k].Goal.Items[j])), append(c.N, l.N)
+			}
+			out = append(out, c)
+		}
+	}
+	return out, nil
 }

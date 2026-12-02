@@ -41,8 +41,9 @@ sim is NovaTrail's learner simulator. Its commands:
            number of each cell, a, b and a-b with its 95 % interval
   judge    judge candidates against the base by a criterion, as a judgement
            file names them, and write the report
-  evaluate evaluate the base by the criterion of fairness by the grade, as
-           an evaluation file names its run, and write the report
+  evaluate evaluate the base by the criterion of fairness by the grade, of the
+           rules, of the correction or of the goal for the tutor, as an
+           evaluation file names its run, and write the report
   merge    merge the files of the parts of a run into the file of the whole
   paths    read the paths of the score off the decisive runs of the base and
            of the ceiling into the file the criterion holds, and write
@@ -303,7 +304,7 @@ type judgement struct {
 		Name      string   `json:"name"`
 		File      string   `json:"file"`
 		Group     string   `json:"group"`
-		Goal      string   `json:"goal"`
+		Aim       string   `json:"aim"`
 		Constants int      `json:"constants"`
 		NewField  bool     `json:"new_field"`
 		Distance  int      `json:"distance"`
@@ -386,7 +387,7 @@ func judgeCommand(args []string, stdout, stderr io.Writer) error {
 		if err != nil {
 			return err
 		}
-		in.Candidates = append(in.Candidates, criterion.Candidate{Name: c.Name, File: f, Group: c.Group, Goal: c.Goal,
+		in.Candidates = append(in.Candidates, criterion.Candidate{Name: c.Name, File: f, Group: c.Group, Aim: c.Aim,
 			Constants: c.Constants, NewField: c.NewField, Distance: c.Distance, Library: c.Library, EqualOn: c.EqualOn})
 	}
 	if c := j.Confirm; c != nil {
@@ -462,7 +463,8 @@ func readDigest(path string) (*bench.File, string, error) {
 
 // evaluation is an evaluation file, in its folder evaluations/<name>/; its run is relative to it,
 // and its date is YYYY-MM-DD. The criterion "rules" names the base's run beside its own;
-// "correction" names its run alone; fairness by the grade names no criterion and no base.
+// "correction" names its run alone; "goal" names its run and whether the gate held every number to
+// the bit with the engine of the goal, exact; fairness by the grade names no criterion and no base.
 type evaluation struct {
 	Evaluation string `json:"evaluation"`
 	Criterion  string `json:"criterion,omitempty"`
@@ -470,6 +472,7 @@ type evaluation struct {
 	SHA256     string `json:"sha256"`
 	Base       string `json:"base,omitempty"`
 	BaseSHA256 string `json:"base_sha256,omitempty"`
+	Exact      *bool  `json:"exact,omitempty"`
 	Date       string `json:"date"`
 }
 
@@ -522,6 +525,13 @@ func evaluateCommand(args []string, stdout, stderr io.Writer) error {
 		}
 		return r.Write(stdout)
 	}
+	if e.Criterion == "goal" {
+		r, err := criterion.EvaluateGoal(criterion.GoalEvaluation{Name: e.Evaluation, Date: e.Date, Version: version, Digest: e.SHA256, Run: base, Exact: *e.Exact})
+		if err != nil {
+			return err
+		}
+		return r.Write(stdout)
+	}
 	if e.Criterion == "rules" {
 		in := criterion.Rules{Name: e.Evaluation, Date: e.Date, Version: version, Run: base, RunDigest: e.SHA256, BaseDigest: e.BaseSHA256, Pins: pinned}
 		if in.Base, err = read(e.Base, e.BaseSHA256); err != nil {
@@ -569,8 +579,10 @@ func readEvaluation(name string) (evaluation, error) {
 	switch {
 	case e.Criterion == "rules" && (e.Base == "" || !isSHA256(e.BaseSHA256)):
 		return e, fmt.Errorf("%s: an evaluation of the rules names the base's run %q by the SHA-256 %q", name, e.Base, e.BaseSHA256)
-	case e.Criterion != "rules" && e.Criterion != "correction" && e.Criterion != "":
-		return e, fmt.Errorf("%s: no criterion %q of an evaluation: rules, correction, or none for fairness by the grade", name, e.Criterion)
+	case e.Criterion != "rules" && e.Criterion != "correction" && e.Criterion != "goal" && e.Criterion != "":
+		return e, fmt.Errorf("%s: no criterion %q of an evaluation: rules, correction, goal, or none for fairness by the grade", name, e.Criterion)
+	case (e.Criterion == "goal") != (e.Exact != nil):
+		return e, fmt.Errorf("%s: an evaluation of the goal, and it alone, says whether the gate held every number to the bit, exact", name)
 	case e.Criterion != "rules" && (e.Base != "" || e.BaseSHA256 != ""):
 		return e, fmt.Errorf("%s: only an evaluation of the rules names a base's run beside its own", name)
 	}

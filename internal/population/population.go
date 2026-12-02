@@ -30,23 +30,39 @@ type Population struct {
 	// takes the reference's unit for every purpose, and the measure M11 reads each against it.
 	// Empty for any other population.
 	Reference string
+	// Twin is, for a population of the goal for the tutor, the population of the same learners with
+	// the empty goal: its learner n is the learner n of this one, whose units it takes, and the time to
+	// the goal and the cells of fairness under the goal read against it. Empty for any other
+	// population.
+	Twin string
+	// Sets are the items of the goal for the tutor the population sets before the learner's first
+	// choice, in order; none, no goal.
+	Sets []Item
+	// Watches are the items whose time to the goal the lines of the population record: those it sets,
+	// and on a twin the items of the populations that read against it.
+	Watches []Item
 	// sides change the base population's assumptions, the first for the even learners and the
 	// second, when there is one, for the odd.
 	sides []func(*learner.Assumptions)
 }
 
 // Units gives the population whose units its learners take, the names of their places of randomness,
-// <population>/<n>: its own, or the reference's for a population that has one.
+// <population>/<n>: its twin's for a population of the goal that has one, the reference's for a
+// population of fairness, or its own.
 func (p Population) Units() string {
+	if t, ok := Named(p.Twin); p.Twin != "" && ok {
+		return t.Units()
+	}
 	if p.Reference != "" {
 		return p.Reference
 	}
 	return p.Name
 }
 
-// Fair says whether the population reads against a reference, as those of fairness by the grade and
-// C-grade1 do: the engine's ceiling does not run it, its lines carry the trace of M11, and only the
-// constraint of fairness reads its cells, no other check of a criterion.
+// Fair says whether the population reads against a reference, as those of fairness by the grade,
+// C-grade1 and those of fairness under the goal do: the engine's ceiling does not run it, its lines
+// carry the trace of M11, and only the constraint of fairness reads its cells, no other check of a
+// criterion.
 func (p Population) Fair() bool {
 	return p.Reference != ""
 }
@@ -215,7 +231,7 @@ func All() []Population {
 // Named gives a population by its name.
 func Named(name string) (Population, bool) {
 	// The lists one by one, not All(): a bench reads a population by the name of each line.
-	for _, ps := range [...][]Population{Standalone, Own, Fairness, Rules} {
+	for _, ps := range [...][]Population{Standalone, Own, Fairness, Rules, Goals} {
 		if i := slices.IndexFunc(ps, func(p Population) bool { return p.Name == name }); i >= 0 {
 			return ps[i], true
 		}

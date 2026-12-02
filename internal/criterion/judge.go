@@ -69,7 +69,7 @@ func read(base, candidate *bench.File, paths *Paths) ([]cellData, error) {
 
 // judge judges one candidate against the base on its criterion, beside the base's cells of fairness
 // by the grade; a pair holds the constraints of both, once each, and is scored by the library whose
-// goal it names, the other's score beside. A judgement with a target reads it too, and the target
+// aim it names, the other's score beside. A judgement with a target reads it too, and the target
 // alone decides whether the candidate is better, the score standing beside as a reference.
 func judge(criterion, tgt string, base *bench.File, baseFair []bench.FairCell, paths *Paths, c Candidate) (Verdict, error) {
 	candFair, err := bench.Fair(c.File)
@@ -103,8 +103,8 @@ func judge(criterion, tgt string, base *bench.File, baseFair []bench.FairCell, p
 		}
 		if crit == Model {
 			v.Checks = append(v.Checks, floors(cells)...)
-			if c.Goal != "" {
-				v.Checks = append(v.Checks, goals(cells, c.Goal)...)
+			if c.Aim != "" {
+				v.Checks = append(v.Checks, aims(cells, c.Aim)...)
 			}
 		}
 	}
@@ -268,27 +268,27 @@ func floors(cells []cellData) []Check {
 	return out
 }
 
-// goals gives the checks of the goal a candidate of the model names: on G2-half, M3 closes at
+// aims gives the checks of the aim a candidate of the model names: on G2-half, M3 closes at
 // least 0.55 of its fixed path to the oracle (lag) or E1 at least 0.27 of its fixed path to the
 // ceiling (corridor), by the low end of the interval of the share; on G3, at most 25 % of the
 // learners never settle after the jump (settle), by the high end.
-func goals(cells []cellData, goal string) []Check {
+func aims(cells []cellData, aim string) []Check {
 	var out []Check
-	if goal == "settle" {
-		out = missing(cells, "goal", "G3")
+	if aim == "settle" {
+		out = missing(cells, "aim", "G3")
 	} else {
-		out = missing(cells, "goal", "G2-half")
+		out = missing(cells, "aim", "G2-half")
 	}
 	for _, d := range cells {
 		switch {
-		case goal == "lag" && d.population == "G2-half":
+		case aim == "lag" && d.population == "G2-half":
 			out = append(out, share(d, "M3.lag", 0.55))
-		case goal == "corridor" && d.population == "G2-half":
+		case aim == "corridor" && d.population == "G2-half":
 			out = append(out, share(d, "E1.corridor", 0.27))
-		case goal == "settle" && d.population == "G3":
+		case aim == "settle" && d.population == "G3":
 			p := d.pair["M3.unsettled"]
-			out = append(out, Check{Kind: "goal", Cell: d.cell, Number: "M3.unsettled", NoGraph: d.noGraph, Met: p.B.Read && p.B.High <= 0.25,
-				Detail: fmt.Sprintf("at most %.4g, the goal 0.25", p.B.High)})
+			out = append(out, Check{Kind: "aim", Cell: d.cell, Number: "M3.unsettled", NoGraph: d.noGraph, Met: p.B.Read && p.B.High <= 0.25,
+				Detail: fmt.Sprintf("at most %.4g, the aim 0.25", p.B.High)})
 		}
 	}
 	return out
@@ -376,7 +376,7 @@ func missing(cells []cellData, kind string, populations ...string) []Check {
 
 // share is the check that a candidate closes at least a share of the path of a number on a cell.
 func share(d cellData, name string, least float64) Check {
-	k := Check{Kind: "goal", Cell: d.cell, Number: name, NoGraph: d.noGraph}
+	k := Check{Kind: "aim", Cell: d.cell, Number: name, NoGraph: d.noGraph}
 	f := fraction(d, name)
 	switch {
 	case f.path == smallPath:
@@ -388,7 +388,7 @@ func share(d cellData, name string, least float64) Check {
 	}
 	low, _ := measure.Ends(f.resampled)
 	k.Met = low >= least
-	k.Detail = fmt.Sprintf("closes at least %.4g of the path, the goal %.4g", low, least)
+	k.Detail = fmt.Sprintf("closes at least %.4g of the path, the aim %.4g", low, least)
 	return k
 }
 

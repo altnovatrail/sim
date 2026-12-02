@@ -84,7 +84,8 @@ func slotOf(kind formatv0.CheckKind, options int) formatv0.AnswerSlot {
 // each skill at difficulties 1, 3 and 5 on each band, with a leading question at difficulty 5, and
 // a lesson of each skill on the middle band. The skill answered by a predicate names the area
 // logic, the others take the subject's fallback, and a reading list of two books stands beside
-// them: the bench reads neither, and the view holds both so that a test runs a package with them.
+// them: the bench reads the areas for the goal for the tutor and not the list, which the view holds
+// so that a test runs a package with one.
 func SheetView() *formatv0.CanonicalView {
 	bands := []formatv0.Band{
 		{ID: "grades-1-2", Grades: []formatv0.Grade{1, 2}},
