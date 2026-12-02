@@ -7,7 +7,7 @@ Written down before the first run of the engine with a goal, in docs/decisions.m
 ## The run
 
 - github.com/altnovatrail/learner-model 5d7070fc96c56d62ed316b7644257d62542d7ceb and github.com/altnovatrail/engine 11d7065973a0ebed732fb7ea039e8c2dac484361, 2000 learners a cell, SHA-256 d6623372ccbeb8c6bfb960521e26a234383edc70c31d858a2dbb5cd27b54fdd0
-- sim v0.1.44-0.20261202055524-0d775d5fff81+dirty
+- sim v0.1.44-0.20261202083611-2b66e62f49d3
 - the date: 2026-12-02
 
 ## The numbers
