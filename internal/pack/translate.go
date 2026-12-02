@@ -362,11 +362,11 @@ func (t *Task) ItemPrimary(i int) []string {
 // Text gives the canonical text of what the bench reads of the module for the populations of the
 // gate: the module translated — its graph with the bands and the tiers, its audience, its tasks
 // with their items, slots, traps, canvases and ages, whether each has a leading question and the
-// numbers of each template's instances, its lessons —, as JSON, whose fields keep their order and
-// whose maps are written by their keys. What Translate does not read — the texts for the learner,
-// the leading question's own words among them, the version — is not in it, nor the areas of the
-// skills, which only the populations of the goal for the tutor read and no population of the gate:
-// two packages give the same text when the gate's populations read the same of them.
+// numbers of each template's instances, its lessons, and the area of each skill, which the
+// populations of the goal for the tutor read —, as JSON, whose fields keep their order and whose
+// maps are written by their keys. What Translate does not read — the texts for the learner, the
+// leading question's own words among them, the version — is not in it: two packages give the same
+// text when the gate's populations read the same of them.
 func (m *Module) Text() ([]byte, error) {
 	type task struct {
 		Task
@@ -377,7 +377,8 @@ func (m *Module) Text() ([]byte, error) {
 		Ages    []string
 		Tasks   []task
 		Lessons []Lesson
-	}{Graph: m.Graph, Ages: m.Ages, Lessons: m.Lessons}
+		Areas   []engine.SkillArea
+	}{Graph: m.Graph, Ages: m.Ages, Lessons: m.Lessons, Areas: m.Areas}
 	for _, t := range m.Tasks {
 		v.Tasks = append(v.Tasks, task{Task: t, Numbers: t.numbers})
 	}

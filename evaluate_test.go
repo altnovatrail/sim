@@ -183,7 +183,7 @@ func TestEvaluateCorrection(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := &bench.File{Header: bench.Header{Set: seed.Working, Rule: "engine", Learners: criterion.Decisive, Invariants: true, Populations: []string{"D-grade1", "C-grade1"},
-		Libraries: map[string]string{"github.com/altnovatrail/engine": "v0.1.6", "github.com/altnovatrail/learner-model": "v0.1.13-0.20261116235821-" + criterion.RulesCandidate[:12]}}}
+		Libraries: map[string]string{"github.com/altnovatrail/engine": "v0.1.24-0.20261202075434-26e38d88ecd5", "github.com/altnovatrail/learner-model": "v0.1.13-0.20261116235821-" + criterion.RulesCandidate[:12]}}}
 	for _, p := range f.Header.Populations {
 		for n := range criterion.Decisive {
 			tr := &measure.Trace{Levels: make([]float64, measure.FairLength), Truth: make([]float64, measure.FairLength), Bands: []int{1}}

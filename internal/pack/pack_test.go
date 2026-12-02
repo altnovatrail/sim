@@ -471,7 +471,7 @@ func TestReadFiles(t *testing.T) {
 }
 
 // The canonical text changes with what the bench reads — a task tagged to another skill, the
-// numbers of an instance — and not with a text for the learner, the version, the area of a skill or
+// numbers of an instance, the area of a skill — and not with a text for the learner, the version or
 // the reading list.
 func TestText(t *testing.T) {
 	text := func(change func(*formatv0.CanonicalView)) string {
@@ -502,7 +502,7 @@ func TestText(t *testing.T) {
 			s.Area = ptr(formatv0.AreaLogic)
 			v.SkillGraph.Skills["a"] = s
 			v.SkillAreas["a"] = formatv0.AreaLogic
-		}, true},
+		}, false},
 		"the reading list": {func(v *formatv0.CanonicalView) { v.ReadingList = nil }, true},
 		"an explanation of a lesson": {func(v *formatv0.CanonicalView) {
 			v.Lessons["l-child"].Segments[0].Explanation[0] = formatv0.ExplanationPart{Text: ptr(formatv0.Text("another"))}

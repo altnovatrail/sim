@@ -16,6 +16,7 @@ import (
 	"github.com/altnovatrail/sim/internal/gate"
 	"github.com/altnovatrail/sim/internal/measure"
 	"github.com/altnovatrail/sim/internal/pack"
+	"github.com/altnovatrail/sim/internal/population"
 	"github.com/altnovatrail/sim/internal/published"
 	"github.com/altnovatrail/sim/internal/seed"
 	"github.com/altnovatrail/spec/types/formatv0"
@@ -29,8 +30,8 @@ func TestGate(t *testing.T) {
 	if got := run([]string{"gate", "libraries", "gate.json"}, &stdout, &stderr); got != 0 {
 		t.Fatalf("sim gate libraries = %d: %s", got, stderr.String())
 	}
-	want := "github.com/altnovatrail/engine altnovatrail/engine 57e0ab8852e65bb56724d08fc2e9cdb6a839d959 v0.1.6\n" +
-		"github.com/altnovatrail/learner-model altnovatrail/learner-model 49a73d6d179bb97673ac6039e97d25a3558ee18b v0.1.13\n"
+	want := "github.com/altnovatrail/engine altnovatrail/engine 26e38d88ecd517dfb6b7bef1ee23287746c7b101\n" +
+		"github.com/altnovatrail/learner-model altnovatrail/learner-model 5d7070fc96c56d62ed316b7644257d62542d7ceb\n"
 	if stdout.String() != want {
 		t.Errorf("sim gate libraries wrote\n%s", stdout.String())
 	}
@@ -161,13 +162,13 @@ func TestGateWhole(t *testing.T) {
 	for k := range 2 {
 		f := &bench.File{Header: bench.Header{Set: seed.Working, Rule: "engine", Invariants: true, Part: bench.Part{K: k, N: 2},
 			Populations: gate.Populations, Learners: gate.Learners, Repeat: true, Libraries: map[string]string{
-				"github.com/altnovatrail/engine":        "57e0ab8852e65bb56724d08fc2e9cdb6a839d959",
-				"github.com/altnovatrail/learner-model": "49a73d6d179bb97673ac6039e97d25a3558ee18b",
+				"github.com/altnovatrail/engine":        "26e38d88ecd517dfb6b7bef1ee23287746c7b101",
+				"github.com/altnovatrail/learner-model": "5d7070fc96c56d62ed316b7644257d62542d7ceb",
 			}}}
 		for _, cell := range gate.Cells() {
 			pop, graph, _ := strings.Cut(cell, "/")
 			for n := k; n < gate.Learners; n += 2 {
-				f.Lines = append(f.Lines, bench.Line{Population: pop, Graph: strings.Split(graph, "+"), N: n, Sums: measure.Sums{"learners": 1}})
+				f.Lines = append(f.Lines, bench.Line{Population: pop, Graph: strings.Split(graph, "+"), N: n, Sums: measure.Sums{"learners": 1}, Goal: goalTrace(pop)})
 			}
 		}
 		path := filepath.Join(dir, fmt.Sprintf("part-%d.jsonl", k))
@@ -218,8 +219,8 @@ func TestGateWhole(t *testing.T) {
 		t.Errorf("sim gate check -exact = %d:\n%.400s", got, stdout.String())
 	}
 	// The parts held to the build's commits: their own pass, another's refuses them.
-	same := []string{"-commit", "github.com/altnovatrail/engine=57e0ab8852e65bb56724d08fc2e9cdb6a839d959",
-		"-commit", "github.com/altnovatrail/learner-model=49a73d6d179bb97673ac6039e97d25a3558ee18b"}
+	same := []string{"-commit", "github.com/altnovatrail/engine=26e38d88ecd517dfb6b7bef1ee23287746c7b101",
+		"-commit", "github.com/altnovatrail/learner-model=5d7070fc96c56d62ed316b7644257d62542d7ceb"}
 	if got := run(append(append([]string{"gate", "check", "-exact"}, same...), args...), &stdout, &stderr); got != 0 {
 		t.Errorf("sim gate check -exact on the parts' commits = %d: %s", got, stderr.String())
 	}
@@ -255,13 +256,13 @@ func TestGateWhole(t *testing.T) {
 	}
 	modules := &bench.File{Header: bench.Header{Set: seed.Working, Rule: "engine", Invariants: true, Populations: gate.Populations, Learners: gate.Learners, Repeat: true, Packages: pins,
 		Libraries: map[string]string{
-			"github.com/altnovatrail/engine":        "57e0ab8852e65bb56724d08fc2e9cdb6a839d959",
-			"github.com/altnovatrail/learner-model": "49a73d6d179bb97673ac6039e97d25a3558ee18b",
+			"github.com/altnovatrail/engine":        "26e38d88ecd517dfb6b7bef1ee23287746c7b101",
+			"github.com/altnovatrail/learner-model": "5d7070fc96c56d62ed316b7644257d62542d7ceb",
 		}}}
 	for _, cell := range bench.CellsOn(gate.Populations, pins) {
 		pop, graph, _ := strings.Cut(cell, "/")
 		for n := range gate.Learners {
-			modules.Lines = append(modules.Lines, bench.Line{Population: pop, Graph: strings.Split(graph, "+"), N: n, Sums: measure.Sums{"learners": 1}})
+			modules.Lines = append(modules.Lines, bench.Line{Population: pop, Graph: strings.Split(graph, "+"), N: n, Sums: measure.Sums{"learners": 1}, Goal: goalTrace(pop)})
 		}
 	}
 	var buf2 bytes.Buffer
@@ -510,4 +511,18 @@ func specRecorded(t *testing.T) string {
 		t.Fatal("the gate file records no version of github.com/altnovatrail/spec")
 	}
 	return v
+}
+
+// goalTrace gives a learner of a population of the goal a trace of each item it watches, the goal
+// never reached; nil for a population of no goal.
+func goalTrace(pop string) *measure.GoalTrace {
+	p, _ := population.Named(pop)
+	if len(p.Watches) == 0 {
+		return nil
+	}
+	t := &measure.GoalTrace{}
+	for _, it := range p.Watches {
+		t.Items = append(t.Items, measure.GoalReach{Item: string(it) + " x", Answers: measure.GoalLength, Outside: []string{}})
+	}
+	return t
 }
