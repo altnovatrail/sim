@@ -228,16 +228,16 @@ func TestConfirm(t *testing.T) {
 	}
 }
 
-// A breach of an invariant fails the candidate; the goals of the model hold or fail by the share of
+// A breach of an invariant fails the candidate; the aims of the model hold or fail by the share of
 // the path and the share that never settles.
-func TestInvariantsAndGoals(t *testing.T) {
+func TestInvariantsAndAims(t *testing.T) {
 	usual(t)
 	r, err := Judge(input(Model,
 		Candidate{Name: "breaks", File: file("engine", seed.Working, betterSide, true)},
-		Candidate{Name: "lag", File: file("engine", seed.Working, betterSide, false), Goal: "lag"},
-		Candidate{Name: "corridor", File: file("engine", seed.Working, betterSide, false), Goal: "corridor"},
-		Candidate{Name: "settle", File: file("engine", seed.Working, betterSide, false), Goal: "settle"},
-		Candidate{Name: "unsettled", File: file("engine", seed.Working, baseSide, false), Goal: "settle"},
+		Candidate{Name: "lag", File: file("engine", seed.Working, betterSide, false), Aim: "lag"},
+		Candidate{Name: "corridor", File: file("engine", seed.Working, betterSide, false), Aim: "corridor"},
+		Candidate{Name: "settle", File: file("engine", seed.Working, betterSide, false), Aim: "settle"},
+		Candidate{Name: "unsettled", File: file("engine", seed.Working, baseSide, false), Aim: "settle"},
 	))
 	if err != nil {
 		t.Fatal(err)
@@ -247,16 +247,16 @@ func TestInvariantsAndGoals(t *testing.T) {
 	}
 	for _, name := range []string{"lag", "corridor", "settle"} {
 		v := verdict(t, r, name)
-		goals := slices.DeleteFunc(slices.Clone(v.Checks), func(k Check) bool { return k.Kind != "goal" })
-		if len(goals) == 0 || !v.Holds {
-			t.Errorf("%s: goals %+v, fails %v", name, goals, failed(v))
+		aims := slices.DeleteFunc(slices.Clone(v.Checks), func(k Check) bool { return k.Kind != "aim" })
+		if len(aims) == 0 || !v.Holds {
+			t.Errorf("%s: aims %+v, fails %v", name, aims, failed(v))
 		}
 	}
 	if v := verdict(t, r, "unsettled"); v.Holds {
-		t.Errorf("40 %% never settled holds the goal of 25 %%")
+		t.Errorf("40 %% never settled holds the aim of 25 %%")
 	}
 	// A file that did not record the invariants, and runs with no learner of the populations a floor
-	// or a goal needs, fail those checks.
+	// or an aim needs, fail those checks.
 	unchecked := file("engine", seed.Working, betterSide, false)
 	unchecked.Header.Invariants = false
 	r, err = Judge(input(Model, Candidate{Name: "unchecked", File: unchecked}))
@@ -271,8 +271,8 @@ func TestInvariantsAndGoals(t *testing.T) {
 		g.Lines = slices.DeleteFunc(slices.Clone(f.Lines), func(l bench.Line) bool { return l.Population != "G0" })
 		return &g
 	}
-	in := input(Model, Candidate{Name: "lag", File: only(file("engine", seed.Working, betterSide, false)), Goal: "lag"},
-		Candidate{Name: "settle", File: only(file("engine", seed.Working, betterSide, false)), Goal: "settle"})
+	in := input(Model, Candidate{Name: "lag", File: only(file("engine", seed.Working, betterSide, false)), Aim: "lag"},
+		Candidate{Name: "settle", File: only(file("engine", seed.Working, betterSide, false)), Aim: "settle"})
 	in.Base = only(in.Base)
 	r, err = Judge(in)
 	if err != nil {
@@ -280,7 +280,7 @@ func TestInvariantsAndGoals(t *testing.T) {
 	}
 	for _, name := range []string{"lag", "settle"} {
 		if v := verdict(t, r, name); v.Holds || !slices.ContainsFunc(v.Checks, func(k Check) bool { return strings.Contains(k.Detail, "no learner of") }) {
-			t.Errorf("%s: a goal never measured holds", name)
+			t.Errorf("%s: an aim never measured holds", name)
 		}
 	}
 	noG0 := func(f *bench.File) *bench.File {
@@ -342,10 +342,10 @@ func TestRefuses(t *testing.T) {
 		"ceiling as base":   {Criterion: Model, Base: file("ceiling", seed.Working, baseSide, false)},
 		"candidate ceiling": input(Model, Candidate{Name: "x", File: file("ceiling", seed.Working, betterSide, false)}),
 		"group":             input(Model, Candidate{Name: "x", File: good, Group: "corridor"}),
-		"goal":              input(Model, Candidate{Name: "x", File: good, Goal: "speed"}),
+		"aim":               input(Model, Candidate{Name: "x", File: good, Aim: "speed"}),
 		"pair library":      input(Pair, Candidate{Name: "x", File: good}),
-		"engine goal":       input(Engine, Candidate{Name: "x", File: good, Goal: "corridor"}),
-		"pair engine goal":  input(Pair, Candidate{Name: "x", File: good, Library: Engine, Goal: "lag"}),
+		"engine aim":        input(Engine, Candidate{Name: "x", File: good, Aim: "corridor"}),
+		"pair engine aim":   input(Pair, Candidate{Name: "x", File: good, Library: Engine, Aim: "lag"}),
 		"other learners":    input(Model, Candidate{Name: "x", File: other}),
 	} {
 		if _, err := Judge(in); !errors.Is(err, ErrCriterion) {
@@ -709,12 +709,12 @@ func TestPathWithinTolerance(t *testing.T) {
 }
 
 // A path within the author's tolerance leaves the score with its weight, the score names it apart,
-// a goal on it is not met, and the report says why.
+// an aim on it is not met, and the report says why.
 func TestPathSmall(t *testing.T) {
 	ceil := baseSide
 	ceil.corridor += 0.005 // the ceiling no further from the base than the tolerance of E1, 0.01
 	usePaths(t, file("engine", seed.Working, baseSide, false), file("ceiling", seed.Working, ceil, false))
-	r, err := Judge(input(Model, Candidate{Name: "better", File: file("engine", seed.Working, betterSide, false), Goal: "corridor"}))
+	r, err := Judge(input(Model, Candidate{Name: "better", File: file("engine", seed.Working, betterSide, false), Aim: "corridor"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -723,9 +723,9 @@ func TestPathSmall(t *testing.T) {
 		t.Errorf("small %v, left %v, read %v", v.Score.Small, v.Score.Left, v.Score.Read)
 	}
 	if !slices.ContainsFunc(v.Checks, func(k Check) bool {
-		return k.Kind == "goal" && k.Number == "E1.corridor" && !k.Met && strings.Contains(k.Detail, "tolerance")
+		return k.Kind == "aim" && k.Number == "E1.corridor" && !k.Met && strings.Contains(k.Detail, "tolerance")
 	}) {
-		t.Errorf("the goal on the corridor: fails %v", failed(v))
+		t.Errorf("the aim on the corridor: fails %v", failed(v))
 	}
 	var b bytes.Buffer
 	if err := r.Write(&b); err != nil || !strings.Contains(b.String(), "its path within the author's tolerance: G0/novatrail/olympiad-math E1.corridor") {

@@ -417,7 +417,11 @@ func TestRuns(t *testing.T) {
 func TestPartial(t *testing.T) {
 	g3 := published.Package{Module: "novatrail/grade-3-math"}
 	om := published.Package{Module: olympiad}
-	if got := partial([]published.Package{g3}); !slices.Equal(got, []string{"A-linked/novatrail/olympiad-math+novatrail/grade-3-math, for want of a package of novatrail/olympiad-math"}) {
+	var want []string
+	for _, p := range []string{"A-linked", "T-none", "T-area", "T-skill"} {
+		want = append(want, p+"/novatrail/olympiad-math+novatrail/grade-3-math, for want of a package of novatrail/olympiad-math")
+	}
+	if got := partial([]published.Package{g3}); !slices.Equal(got, want) {
 		t.Errorf("partial = %v", got)
 	}
 	om.Along = true

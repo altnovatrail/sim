@@ -25,6 +25,7 @@ The time of the gate and of a decisive run: by it the budget of the job "Gate" a
 - The first code of the gate, on 300 learners: in the development container on 20 cores the gate takes 45 seconds, 11 minutes of CPU time with the repeat for `I1`; on the 4 cores of a runner this is about three minutes of run beyond building the stage.
 - On `olympiad-math` 0.1.1 the gate on 300 learners took 8.5 minutes and 135 CPU minutes on 20 cores — about 35–40 minutes on a runner.
 - In the development container the gate on 150 learners took 1 min 28 s and 23.6 CPU minutes on `engine` v0.1.6, and on the pin of `modules` v0.2.5 7 min and 28.4 CPU minutes on a host that neighbouring containers loaded, on `learner-model` v0.1.6 1 min 16 s and 18.7 CPU minutes, and on 250 learners 1 min 52 s and 29.6 CPU minutes at a load average of about 40–60 from neighbouring containers.
+- With the populations of the goal for the tutor in the gate, 18 cells, on `engine` 26e38d8 and `learner-model` 5d7070f, 2026-12-02: `just gate record` 2 min 11 s by the clock and 36.9 CPU minutes of user time at a load average of 1.31 at its start, `just gate exact` 2 min 11 s at 12.91 and `just gate` 2 min 10 s at 16.16, the load of the runs before them. The 15 cells before them on the same engine, `GATE_ENGINE` on `sim` before the goal, took 1 min 56 s and 1 min 59 s, 32.0 and 32.8 CPU minutes, at 0.25 and 0.70: the three cells cost about 10–13 % of the clock and 12–15 % of the processor.
 
 ### 1.3. The decisive run
 
@@ -284,3 +285,37 @@ Values in the direction of the criterion, less is better:
 | `A-fading/novatrail/olympiad-math+novatrail/grade-3-math` | `M9.hasFalse` | 0.0795 | 0.0000 | 0.0795 |
 | `A-fading/novatrail/olympiad-math+novatrail/grade-3-math` | `M9.notFalse` | 0.1936 | 0.0000 | 0.1936 |
 | `L-explain/novatrail/olympiad-math` | `E4.mastered` | 0.5218 | 0.0000 | 0.5218 |
+
+## 4. The goal for the tutor
+
+The runs of the criterion of the goal: the populations `T-none`, `T-area`, `T-skill`, `D-grade1`, `D-grade3`, `D-grade5`, `TD-grade1`, `TD-grade3` and `TD-grade5`, 2,000 working learners a cell, in 20 parts of `sim run` on the 20 processors of the development container and `sim merge`, built through the workspace of the clones of the branch `e32`, `learner-model` 5d7070f. Each with no goal set: `GATE_ENGINE=<the engine> just gate exact` on `sim` before the goal's code. The intervals are 95 %; the reports are `evaluations/goal-<n>/report.md`.
+
+### 4.1. `goal-1`
+
+`engine` 11d7065, 2026-12-02. The run 5 min 39 s by the clock, at a load average of 11.89 at its start, the gate before it, and 15.76 at its end; SHA-256 `d6623372…54fdd0`. The gate with no goal set: the same bits, 1 min 56 s at 0.25.
+
+| Cell | With the goal | With the empty goal | `E7.ratio` |
+|---|---|---|---|
+| `T-area`, `E7.answers` | 119.4 [116.9; 121.8] | 179.6 [178.4; 180.7] | 0.6647 [0.6516; 0.6777] |
+| `T-area`, `E7.never` | 0.2875 | 0.462 | |
+| `T-skill`, `E7.answers` | 198.7 [198.1; 199.2] | 199.1 [198.6; 199.5] | 0.9979 [0.996; 0.9997] |
+| `T-skill`, `E7.never` | 0.9895 | 0.9905 | |
+| `T-skill`, `E8.reviews` | 2.362 [2.287; 2.438] | 2.405 [2.33; 2.482] | |
+| `T-skill`, `E8.retention` | 0.9275 [0.9255; 0.9295] | 0.9301 [0.9282; 0.9319] | |
+
+`fair` under the goal, worse by at most against the tolerance: grade 1 `M11.answers` 47.52 against 7.3, `M11.same` 0.2665 against 0.0514, `M11.band` 0.0101 against 0.0137; grade 5 8.657 against 5.539, 0.0625 against 0.0509, 0.0102 against 0.0122 — four of six failed. `M11.same` with no goal and with the far skill: grade 1 0.909 and 0.666, grade 5 0.812 and 0.773; the learners whose estimate never stayed within 0.5 of grade 3's for 10 answers, grade 1 0.5 % and 18.4 %, of whom 242 of 367 ended above grade 3's and 125 below. After 50 answers the goal put 0.60–0.62 of the attempts at band 2 and 0.13–0.16 at band 3, against 0.43 and 0.28–0.29 with no goal.
+
+### 4.2. `goal-2`
+
+`engine` 26e38d8, 2026-12-02. The run 5 min 37 s at a load average of 15.63 at its start, the gate just before it, and 16.10 at its end; SHA-256 `76084b17…207ea`. The gate with no goal set: the same bits, 1 min 59 s at 0.70. `T-none` and `T-skill` gave the lines of `goal-1` to the byte: the change of the engine moved no learner of them.
+
+| Cell | With the goal | With the empty goal | `E7.ratio` |
+|---|---|---|---|
+| `T-area`, `E7.answers` | 123.8 [121.3; 126.2] | 179.6 [178.4; 180.7] | 0.6894 [0.6765; 0.7025] |
+| `T-area`, `E7.never` | 0.2915 [0.2715; 0.312] | 0.462 [0.4405; 0.485] | |
+| `T-skill`, `E7.answers` | 198.7 [198.1; 199.2] | 199.1 [198.6; 199.5] | 0.9979 [0.996; 0.9997] |
+| `T-skill`, `E7.never` | 0.9895 [0.985; 0.994] | 0.9905 [0.986; 0.9945] | |
+| `T-skill`, `E8.reviews` | 2.362 [2.287; 2.438] | 2.405 [2.33; 2.482] | |
+| `T-skill`, `E8.retention` | 0.9275 [0.9255; 0.9295] | 0.9301 [0.9282; 0.9319] | |
+
+`fair` under the goal, worse by at most against the tolerance: grade 1 `M11.answers` 0.9645 against 2.636, `M11.same` 0.0025 against 0.0308, `M11.band` 0.0116 against 0.0133; grade 5 2.607 against 4.093, 0.017 against 0.0415, 0.0152 against 0.0155 — all six held, `M11.band` of grade 5 by little. `M11.same` with no goal and with the far skill: grade 1 0.909 and 0.921, grade 5 0.812 and 0.814.

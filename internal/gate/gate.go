@@ -102,13 +102,20 @@ var learners = Learners
 
 // Populations are the populations of the gate, each on every graph it runs on, in the order of
 // population. A-linked runs on the two published maths together, since olympiad maths rests skills
-// on school maths.
-var Populations = []string{"G0", "G1", "G2", "G2-half", "G3", "F-model", "W-shock", "A-linked", "E-base"}
+// on school maths, and so do the populations of the goal for the tutor: T-none with the empty goal,
+// T-area and T-skill its learners with one item set.
+var Populations = []string{"G0", "G1", "G2", "G2-half", "G3", "F-model", "W-shock", "A-linked", "E-base", population.GoalTwin, "T-area", "T-skill"}
 
 // numbers are the numbers of the gate of each population, besides the two of E2 on every one. The
 // share of items with P* below 0.50, E1.hard, and the choices of nothing, E2.nothing, are what the
-// thresholds of the CI of modules are taken from.
+// thresholds of the CI of modules are taken from. A number of the goal names the item it is read
+// on after its last dot (goalNumber): the time to the goal on each item, its ratio to the twin's on
+// the item set, and the modules outside the far skill — on the pinned packages the area leaves none.
 var numbers = map[string][]string{
+	population.GoalTwin: {"E7.answers.area", "E7.never.area", "E7.answers.skill", "E7.never.skill", "E8.retention.skill", "E8.reviews.skill"},
+	"T-area":            {"E7.ratio.area", "E7.answers.area", "E7.never.area"},
+	"T-skill":           {"E7.ratio.skill", "E7.answers.skill", "E7.never.skill", "E8.retention.skill", "E8.reviews.skill"},
+
 	"G0":       {"M1.rms.200", "E1.corridor", "E1.hard", "M4.false.all", "M6.late", "M6.never"},
 	"G1":       {"M7.error.10"},
 	"G2":       {"M3.lag", "E1.corridor"},
@@ -144,19 +151,105 @@ func Values(results *bench.File) ([]Value, error) {
 	if err != nil {
 		return nil, err
 	}
+	goals, err := bench.Goal(results)
+	if err != nil {
+		return nil, err
+	}
+	lines := map[string][]bench.Line{}
+	for _, l := range results.Lines {
+		if l.Goal != nil {
+			cell := l.Population + "/" + strings.Join(l.Graph, "+")
+			lines[cell] = append(lines[cell], l)
+		}
+	}
 	all := slices.Concat(measure.ModelNumbers(), measure.EngineNumbers())
 	var out []Value
 	for _, c := range cells {
+		names := Numbers(c.Population)
+		read := map[string]measure.Value{}
 		var ns []measure.Number
-		for _, name := range Numbers(c.Population) {
-			ns = append(ns, all[slices.IndexFunc(all, func(n measure.Number) bool { return n.Name == name })])
+		for _, name := range names {
+			if _, _, ok := goalNumber(name); !ok {
+				ns = append(ns, all[slices.IndexFunc(all, func(n measure.Number) bool { return n.Name == name })])
+			}
 		}
 		for _, v := range measure.Read(c.Cell, c.Graph, c.A, ns) {
+			read[v.Name] = v
+		}
+		p, _ := population.Named(c.Population)
+		for i, it := range p.Watches {
+			for _, v := range goalValues(c, it, names, lines[c.Cell], i, goals) {
+				read[v.Name] = v
+			}
+		}
+		for _, name := range names {
+			v, ok := read[name]
+			if !ok {
+				return nil, fmt.Errorf("gate: cell %s reads no %s: the run has no trace of its item", c.Cell, name)
+			}
 			v.Resampled = nil
-			out = append(out, Value{Cell: c.Cell, Number: v.Name, Value: v})
+			out = append(out, Value{Cell: c.Cell, Number: name, Value: v})
 		}
 	}
 	return out, nil
+}
+
+// goalNumber splits a number of the goal of the gate into the number of E7 or E8 and the kind of
+// the item it is read on: "E7.answers.skill" is E7.answers on the far skill.
+func goalNumber(name string) (string, population.Item, bool) {
+	if !strings.HasPrefix(name, "E7.") && !strings.HasPrefix(name, "E8.") {
+		return "", "", false
+	}
+	i := strings.LastIndex(name, ".")
+	switch it := population.Item(name[i+1:]); it {
+	case population.AreaItem, population.SkillItem:
+		return name[:i], it, true
+	}
+	return "", "", false
+}
+
+// goalValues reads the numbers of the goal of a cell on the item of a kind, the i-th it watches:
+// each learner's E7 and E8 as the evaluation of the goal reads them, and E7.ratio off the pairs
+// against the twin, resampled by the twin's cell as the evaluation resamples it.
+func goalValues(c bench.Cell, it population.Item, names []string, lines []bench.Line, i int, goals []bench.GoalCell) []measure.Value {
+	var out []measure.Value
+	for _, name := range names {
+		number, kind, ok := goalNumber(name)
+		if !ok || kind != it {
+			continue
+		}
+		if number == "E7.ratio" {
+			k := slices.IndexFunc(goals, func(g bench.GoalCell) bool {
+				return g.Cell == c.Cell && strings.HasPrefix(g.Item, string(it)+" ")
+			})
+			if k < 0 {
+				continue
+			}
+			g := goals[k]
+			v := measure.Read(g.Twin, g.Graph, g.Pairs, measure.GoalPairNumbers()[:1])[0]
+			v.Name = name
+			out = append(out, v)
+			continue
+		}
+		// Every learner of the cell watches the same item, of the kind the number names, in its place.
+		var sums []measure.Sums
+		for _, l := range lines {
+			if len(l.Goal.Items) <= i || l.Goal.Items[i].Item != lines[0].Goal.Items[i].Item || !strings.HasPrefix(l.Goal.Items[i].Item, string(it)+" ") {
+				sums = nil
+				break
+			}
+			sums = append(sums, measure.GoalSums(l.Goal.Items[i]))
+		}
+		ns := measure.GoalNumbers()
+		j := slices.IndexFunc(ns, func(n measure.Number) bool { return n.Name == number })
+		if j < 0 || sums == nil {
+			continue
+		}
+		v := measure.Read(c.Cell, c.Graph, sums, ns[j:j+1])[0]
+		v.Name = name
+		out = append(out, v)
+	}
+	return out
 }
 
 // whole tells whether a run is the whole run of the gate: the working learners under the engine,

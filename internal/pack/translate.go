@@ -28,6 +28,10 @@ type Module struct {
 	Tasks []Task             // ordered by full ID
 	// Lessons are the module's lessons, ordered by full ID.
 	Lessons []Lesson
+	// Areas give the area of each skill of the graph, ordered by full ID, as engine takes them for
+	// the goal for the tutor: skill_areas of the package, or, where the package has no area of a
+	// skill — a version of the format before 0.6 has none —, the fallback area of its subject.
+	Areas []engine.SkillArea
 }
 
 // Task is a task of the module: what engine takes of it, and what the bench reads beside.
@@ -199,6 +203,9 @@ func Translate(cv *formatv0.CanonicalView) (*Module, error) {
 		return nil, fmt.Errorf("%w: %s: %w", ErrTranslate, module, err)
 	}
 	m.Graph = g
+	if m.Areas, err = areasOf(cv, full); err != nil {
+		return nil, err
+	}
 
 	for _, id := range sortedKeys(cv.Lessons) {
 		sl := cv.Lessons[id]
@@ -352,13 +359,14 @@ func (t *Task) ItemPrimary(i int) []string {
 	return t.Candidate.Task.Primary
 }
 
-// Text gives the canonical text of what the bench reads of the module: the module translated —
-// its graph with the bands and the tiers, its audience, its tasks with their items, slots, traps,
-// canvases and ages, whether each has a leading question and the numbers of each template's
-// instances, its lessons —, as JSON, whose fields keep their order and whose maps are written by
-// their keys. What Translate does not read — the texts for the learner, the leading question's
-// own words among them, the version — is not in it, so two packages give the same text when
-// the bench reads the same of them, and Translate is the one list of what the bench reads.
+// Text gives the canonical text of what the bench reads of the module for the populations of the
+// gate: the module translated — its graph with the bands and the tiers, its audience, its tasks
+// with their items, slots, traps, canvases and ages, whether each has a leading question and the
+// numbers of each template's instances, its lessons, and the area of each skill, which the
+// populations of the goal for the tutor read —, as JSON, whose fields keep their order and whose
+// maps are written by their keys. What Translate does not read — the texts for the learner, the
+// leading question's own words among them, the version — is not in it: two packages give the same
+// text when the gate's populations read the same of them.
 func (m *Module) Text() ([]byte, error) {
 	type task struct {
 		Task
@@ -369,9 +377,32 @@ func (m *Module) Text() ([]byte, error) {
 		Ages    []string
 		Tasks   []task
 		Lessons []Lesson
-	}{Graph: m.Graph, Ages: m.Ages, Lessons: m.Lessons}
+		Areas   []engine.SkillArea
+	}{Graph: m.Graph, Ages: m.Ages, Lessons: m.Lessons, Areas: m.Areas}
 	for _, t := range m.Tasks {
 		v.Tasks = append(v.Tasks, task{Task: t, Numbers: t.numbers})
 	}
 	return json.Marshal(v)
+}
+
+// Needs gives the skills of a graph a skill needs: its prerequisites among them, and theirs, each
+// once. An anchor skill is no skill of the graph, and it is none of them.
+func Needs(g learnermodel.Graph, id string) []string {
+	var out []string
+	next := []string{id}
+	for len(next) > 0 {
+		cur := next[0]
+		next = next[1:]
+		i := slices.IndexFunc(g.Skills, func(s learnermodel.Skill) bool { return s.ID == cur })
+		if i < 0 {
+			continue
+		}
+		for _, p := range g.Skills[i].Prerequisites {
+			if p != id && !slices.Contains(out, p) && slices.ContainsFunc(g.Skills, func(s learnermodel.Skill) bool { return s.ID == p }) {
+				out = append(out, p)
+				next = append(next, p)
+			}
+		}
+	}
+	return out
 }

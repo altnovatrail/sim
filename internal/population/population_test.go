@@ -156,7 +156,7 @@ func TestPopulationsRun(t *testing.T) {
 }
 
 // No learner of any population is drawn alike in two sets: the first draw of the params of the
-// first learners of every population, in each recorded set.
+// first learners of every population, the twin of the goal too, in each recorded set.
 func TestSetsApart(t *testing.T) {
 	sets := []seed.Set{seed.Working}
 	for _, c := range []string{seed.CriterionModel, seed.CriterionEngine} {
@@ -168,9 +168,9 @@ func TestSetsApart(t *testing.T) {
 	}
 	seen := map[uint64]string{}
 	for _, s := range sets {
-		for _, p := range All() {
-			if p.Fair() && p.Name != p.Reference {
-				continue // it takes the reference's unit, the one learner under another grade
+		for _, p := range slices.Concat(All(), Goals) {
+			if p.Units() != p.Name {
+				continue // the learners of its reference or its twin, under another grade or goal
 			}
 			for n := range 300 {
 				st, err := s.Place(seed.Learner(p.Units(), n), seed.Params)

@@ -273,9 +273,10 @@ ci-licenses:
 # even when it is on no branch, as the head of a pull request is, or a folder, of the caller's
 # folder from when relative, which with clean=yes must have nothing uncommitted, so that the commit
 # a file of results names is the code that ran. A library the caller does not name comes at the
-# commit gate.json names, which is the commit of its tag. It writes dir/go.work with sim and the two
-# libraries, and a line a library, its fields apart by tabs: its module path, its folder, the commit
-# it is at, and the variable that named it or -.
+# commit gate.json names: the commit of its tag, or, while gate.json names no version, a commit no
+# release carries yet. It writes dir/go.work with sim and the two libraries, and a line a library,
+# its fields apart by tabs: its module path, its folder, the commit it is at, and the variable that
+# named it or -.
 # Write the workspace of a build on the libraries of gate.json.
 [private]
 [positional-arguments]
@@ -343,10 +344,11 @@ workspace dir prefix clean from:
 # held-out-<criterion>-<n> or held-out-<criterion>-<variant>-<n> for a confirmation — of every cell
 # of every population, as processes, one part of the learners each, as many as the processors,
 # merged into one file of results, whose SHA-256 it prints. Without a candidate it builds the bench
-# on the libraries go.mod names, the base while it names the releases gate.json does, so that the
-# base's file is the one paths.json names to the byte. A candidate is CANDIDATE_LEARNER_MODEL or
-# CANDIDATE_ENGINE, a commit by its full SHA or a folder with nothing uncommitted; a pair is both
-# with CANDIDATE_PAIR=yes, so that a variable left set from another run does not make a pair unseen.
+# on the libraries go.mod names, the base while it names the points gate.json does — the tags, or the
+# pseudo-versions of commits no release carries yet —, so that the base's file is the one paths.json
+# names to the byte. A candidate is CANDIDATE_LEARNER_MODEL or CANDIDATE_ENGINE, a commit by its full
+# SHA or a folder with nothing uncommitted; a pair is both with CANDIDATE_PAIR=yes, so that a
+# variable left set from another run does not make a pair unseen.
 # The bench is then built through the workspace of the gate, with the other library at the commit of
 # gate.json, the build is held to gate.json as the gate holds it before anything runs, and the file
 # names both libraries by commit. A set is checked before the run. The file is no part of the

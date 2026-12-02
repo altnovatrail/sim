@@ -14,6 +14,7 @@
     "go/version",
     "hash/fnv",
     "io",
+    "io/fs",
     "maps",
     "math",
     "math/rand/v2",
@@ -28,7 +29,9 @@
     "github.com/altnovatrail/engine",
     "github.com/altnovatrail/learner-model",
     "github.com/altnovatrail/learner-model/detmath",
-    "github.com/altnovatrail/spec/types/formatv0"
+    "github.com/altnovatrail/spec",
+    "github.com/altnovatrail/spec/types/formatv0",
+    "go.yaml.in/yaml/v4"
   ],
   "test-imports": [
     "bufio",

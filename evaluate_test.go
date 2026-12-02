@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -182,7 +183,7 @@ func TestEvaluateCorrection(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := &bench.File{Header: bench.Header{Set: seed.Working, Rule: "engine", Learners: criterion.Decisive, Invariants: true, Populations: []string{"D-grade1", "C-grade1"},
-		Libraries: map[string]string{"github.com/altnovatrail/engine": "v0.1.6", "github.com/altnovatrail/learner-model": "v0.1.13-0.20261116235821-" + criterion.RulesCandidate[:12]}}}
+		Libraries: map[string]string{"github.com/altnovatrail/engine": "v0.1.24", "github.com/altnovatrail/learner-model": "v0.1.13-0.20261116235821-" + criterion.RulesCandidate[:12]}}}
 	for _, p := range f.Header.Populations {
 		for n := range criterion.Decisive {
 			tr := &measure.Trace{Levels: make([]float64, measure.FairLength), Truth: make([]float64, measure.FairLength), Bands: []int{1}}
@@ -230,5 +231,71 @@ func TestEvaluateCorrection(t *testing.T) {
 	e.SHA256 = hex.EncodeToString(sum[:])
 	if got := run([]string{"evaluate", write(e)}, &stdout, &stderr); got != 1 {
 		t.Errorf("a run short of a learner: sim evaluate = %d", got)
+	}
+}
+
+// sim evaluate reads an evaluation of the goal: a run of the populations of the goal by the
+// SHA-256 it names, and whether the gate held to the bit, which an evaluation of the goal alone
+// gives.
+func TestEvaluateGoal(t *testing.T) {
+	dir := t.TempDir()
+	folder := filepath.Join(dir, "evaluations", "goal-1")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	f := &bench.File{Header: bench.Header{Set: seed.Working, Rule: "engine", Learners: criterion.Decisive, Invariants: true,
+		Libraries: map[string]string{"github.com/altnovatrail/engine": "v0.1.7", "github.com/altnovatrail/learner-model": "v0.1.14"}}}
+	both := []string{population.Olympiad, population.Grade3}
+	for _, p := range slices.Concat(population.Fairness, population.Goals) {
+		f.Header.Populations = append(f.Header.Populations, p.Name)
+		for n := range criterion.Decisive {
+			l := bench.Line{Population: p.Name, Graph: []string{population.Olympiad}, N: n, Sums: measure.Sums{"learners": 1}}
+			if p.Fair() {
+				l.Fair = &measure.Trace{Levels: make([]float64, measure.FairLength), Bands: []int{1, 1, 1}}
+			} else {
+				l.Graph, l.Goal = both, &measure.GoalTrace{}
+				for _, it := range p.Watches {
+					answers := 60
+					if len(p.Sets) == 0 {
+						answers = 100 + n%7
+					}
+					l.Goal.Items = append(l.Goal.Items, measure.GoalReach{Item: string(it) + " x", Answers: answers, Reached: true, Outside: []string{}})
+				}
+			}
+			f.Lines = append(f.Lines, l)
+		}
+	}
+	var b bytes.Buffer
+	if err := bench.Write(f, &b); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "run.jsonl"), b.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(b.Bytes())
+	write := func(e evaluation) string {
+		body, _ := json.Marshal(e)
+		path := filepath.Join(folder, "evaluation.json")
+		if err := os.WriteFile(path, body, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	exact := true
+	e := evaluation{Evaluation: "goal-1", Criterion: "goal", Run: "../../run.jsonl", SHA256: hex.EncodeToString(sum[:]), Exact: &exact, Date: "2026-12-02"}
+	var stdout, stderr bytes.Buffer
+	if got := run([]string{"evaluate", write(e)}, &stdout, &stderr); got != 0 {
+		t.Fatalf("sim evaluate = %d: %s", got, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "# The goal for the tutor: goal-1") || !strings.Contains(stdout.String(), "The goal holds the criterion") {
+		t.Errorf("the report:\n%s", stdout.String())
+	}
+	e.Exact = nil
+	if got := run([]string{"evaluate", write(e)}, &stdout, &stderr); got != 1 {
+		t.Errorf("a goal that does not say whether the gate held: sim evaluate = %d", got)
+	}
+	e.Criterion, e.Exact = "correction", &exact
+	if got := run([]string{"evaluate", write(e)}, &stdout, &stderr); got != 1 {
+		t.Errorf("a correction that says whether the gate held: sim evaluate = %d", got)
 	}
 }

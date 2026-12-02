@@ -53,7 +53,7 @@ The recipe first asks `sim gate changed` what each package is, and prints a line
 | `same` | what the simulator reads is the same: only texts for the learner, or the version, changed | with `-all`, or when a cell of the gate runs it with a changed module: A-linked runs on both maths, so a change to either brings the other along, and its line names the module that brought it |
 | `transition` | the newest published version is of another version of the module format | never |
 
-What the simulator reads is what it translates the server part into: the bands and the audience of the manifest, the graph and its tiers, the tasks, the lessons and the instances of templates, and none of the texts for the learner. If nothing runs, the recipe says so and exits with 0 before it fetches anything. Otherwise it builds the simulator on both libraries at the commits that gate.json names, runs the gate's populations on the graphs of the packages that run, and checks the numbers against the thresholds:
+What the simulator reads is what it translates the server part into: the bands and the audience of the manifest, the graph and its tiers, the tasks, the lessons, the instances of templates and the areas of the skills, and none of the texts for the learner. If nothing runs, the recipe says so and exits with 0 before it fetches anything. Otherwise it builds the simulator on both libraries at the commits that gate.json names, runs the gate's populations on the graphs of the packages that run, and checks the numbers against the thresholds:
 
 - `E2`: the share of learners stuck, and of the choices of nothing while the pool has a task to give, on every cell. Each is at most its largest value in gate.json plus one percentage point.
 - `E1` on `G0` and `G2-half`. The share of items with P* below 0.50 is at most its largest value in gate.json plus one point. The share in the corridor is at least its smallest value less one point.
@@ -88,7 +88,7 @@ A candidate of learner-model or engine is judged by a criterion on decisive runs
 
 **A rough look** goes the same way, on fewer learners a cell, before a candidate is ready for its decisive run: `just rough engine runs/base-300.jsonl` for the base and `CANDIDATE_ENGINE=<full SHA> just rough engine runs/engine-a-300.jsonl` for the candidate — 300 learners a cell unless a third argument names from 1 to 1,999, and only the working learners, since a look at held-out learners leaves them held out no longer. A judgement file of the two, without a confirmation, gives a report named a rough look, whose outcome decides nothing.
 
-**The judgement of the round of fairness**, `model-fair-1`, goes by the target its criterion wrote down before its first candidate. Its file names the judgement and the target, and its candidates name no group or goal:
+**The judgement of the round of fairness**, `model-fair-1`, goes by the target its criterion wrote down before its first candidate. Its file names the judgement and the target, and its candidates name no group or aim:
 
 ```json
 {
@@ -119,6 +119,14 @@ The target is the candidate's `M11.same` less the base's, on `D-grade1` and `D-g
 ```
 
 `sim evaluate evaluations/rules-1/evaluation.json > evaluations/rules-1/report.md` writes the report: the four conditions of its criterion with their numbers, M11 of grades 1 and 5 under the rules and the base, and the paragraph for spec's DPIA. The adult's correction against the truth is an evaluation file of the criterion `correction`, which names its run alone — `sim run -populations D-grade1,C-grade1 -learners 2000` — and its report is `evaluations/rules-2/report.md`.
+
+**The evaluation of the goal for the tutor** reads a run of the populations of the goal, which run only by name, under the engine of the goal, 2,000 working learners a cell: `sim run -populations T-none,T-area,T-skill,D-grade1,D-grade3,D-grade5,TD-grade1,TD-grade3,TD-grade5 -learners 2000`, in parts with `-part k/n` and `sim merge`, built through the workspace with the engine of the goal. Its fourth condition is the gate to the bit with no goal set: on sim before the goal's code, `GATE_ENGINE=<the engine's folder or full SHA> just gate exact`, the other library at the commit of gate.json; its outcome goes into the evaluation file as `exact`, which only an evaluation of the goal names and must name:
+
+```json
+{"evaluation": "goal-1", "criterion": "goal", "run": "../../runs/goal.jsonl", "sha256": "<sha256sum of the run>", "exact": true, "date": "YYYY-MM-DD"}
+```
+
+`sim evaluate evaluations/goal-1/evaluation.json > evaluations/goal-1/report.md` writes the report: the time to the goal with the item set against the same learners with the empty goal, the area and the far skill, `fair` under the goal, the bits, the measure of the modules outside the item, and the paragraph for spec's DPIA.
 
 ## Taking a release
 

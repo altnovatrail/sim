@@ -127,7 +127,7 @@ func negated(v measure.Value) measure.Value {
 }
 
 // checkTarget refuses a judgement that names a target its criterion did not write down, or names none
-// when it did, and a candidate that names a group or a goal where the judgement's target judges every
+// when it did, and a candidate that names a group or an aim where the judgement's target judges every
 // candidate.
 func (in Input) checkTarget() error {
 	want := targets[in.Judgement]
@@ -139,8 +139,8 @@ func (in Input) checkTarget() error {
 		return fmt.Errorf("%w: the judgement %s goes by the target %s, which its file is to name, and it names %q", ErrCriterion, in.Judgement, want, in.Target)
 	}
 	for _, c := range in.Candidates {
-		if in.Target != "" && (c.Group != "" || c.Goal != "") {
-			return fmt.Errorf("%w: candidate %s names a group or a goal, and the judgement %s judges every candidate by its target %s", ErrCriterion, c.Name, in.Judgement, in.Target)
+		if in.Target != "" && (c.Group != "" || c.Aim != "") {
+			return fmt.Errorf("%w: candidate %s names a group or an aim, and the judgement %s judges every candidate by its target %s", ErrCriterion, c.Name, in.Judgement, in.Target)
 		}
 	}
 	return nil
