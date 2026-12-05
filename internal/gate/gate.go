@@ -103,18 +103,18 @@ var learners = Learners
 // Populations are the populations of the gate, each on every graph it runs on, in the order of
 // population. A-linked runs on the two published maths together, since olympiad maths rests skills
 // on school maths, and so do the populations of the goal for the tutor: T-none with the empty goal,
-// T-area and T-skill its learners with one item set.
-var Populations = []string{"G0", "G1", "G2", "G2-half", "G3", "F-model", "W-shock", "A-linked", "E-base", population.GoalTwin, "T-area", "T-skill"}
+// T-area its learners with the area set.
+var Populations = []string{"G0", "G1", "G2", "G2-half", "G3", "F-model", "W-shock", "A-linked", "E-base", population.GoalTwin, "T-area"}
 
 // numbers are the numbers of the gate of each population, besides the two of E2 on every one. The
 // share of items with P* below 0.50, E1.hard, and the choices of nothing, E2.nothing, are what the
-// thresholds of the CI of modules are taken from. A number of the goal names the item it is read
-// on after its last dot (goalNumber): the time to the goal on each item, its ratio to the twin's on
-// the item set, and the modules outside the far skill — on the pinned packages the area leaves none.
+// thresholds of the CI of modules are taken from. A number of the goal names the kind of the goal
+// it is read on after its last dot (goalNumber): the time to the goal and the share who never reach
+// it, and on the cell that sets it its ratio to the twin's. E8 is not among them: on the pinned
+// packages the area is both maths whole and leaves no module outside.
 var numbers = map[string][]string{
-	population.GoalTwin: {"E7.answers.area", "E7.never.area", "E7.answers.skill", "E7.never.skill", "E8.retention.skill", "E8.reviews.skill"},
+	population.GoalTwin: {"E7.answers.area", "E7.never.area"},
 	"T-area":            {"E7.ratio.area", "E7.answers.area", "E7.never.area"},
-	"T-skill":           {"E7.ratio.skill", "E7.answers.skill", "E7.never.skill", "E8.retention.skill", "E8.reviews.skill"},
 
 	"G0":       {"M1.rms.200", "E1.corridor", "E1.hard", "M4.false.all", "M6.late", "M6.never"},
 	"G1":       {"M7.error.10"},
@@ -195,14 +195,13 @@ func Values(results *bench.File) ([]Value, error) {
 }
 
 // goalNumber splits a number of the goal of the gate into the number of E7 or E8 and the kind of
-// the item it is read on: "E7.answers.skill" is E7.answers on the far skill.
+// the goal it is read on: "E7.answers.area" is E7.answers on the area.
 func goalNumber(name string) (string, population.Item, bool) {
 	if !strings.HasPrefix(name, "E7.") && !strings.HasPrefix(name, "E8.") {
 		return "", "", false
 	}
 	i := strings.LastIndex(name, ".")
-	switch it := population.Item(name[i+1:]); it {
-	case population.AreaItem, population.SkillItem:
+	if it := population.Item(name[i+1:]); it == population.AreaItem {
 		return name[:i], it, true
 	}
 	return "", "", false

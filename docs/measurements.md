@@ -26,6 +26,7 @@ The time of the gate and of a decisive run: by it the budget of the job "Gate" a
 - On `olympiad-math` 0.1.1 the gate on 300 learners took 8.5 minutes and 135 CPU minutes on 20 cores — about 35–40 minutes on a runner.
 - In the development container the gate on 150 learners took 1 min 28 s and 23.6 CPU minutes on `engine` v0.1.6, and on the pin of `modules` v0.2.5 7 min and 28.4 CPU minutes on a host that neighbouring containers loaded, on `learner-model` v0.1.6 1 min 16 s and 18.7 CPU minutes, and on 250 learners 1 min 52 s and 29.6 CPU minutes at a load average of about 40–60 from neighbouring containers.
 - With the populations of the goal for the tutor in the gate, 18 cells, on `engine` 26e38d8 and `learner-model` 5d7070f, 2026-12-02: `just gate record` 2 min 11 s by the clock and 36.9 CPU minutes of user time at a load average of 1.31 at its start, `just gate exact` 2 min 11 s at 12.91 and `just gate` 2 min 10 s at 16.16, the load of the runs before them. The 15 cells before them on the same engine, `GATE_ENGINE` on `sim` before the goal, took 1 min 56 s and 1 min 59 s, 32.0 and 32.8 CPU minutes, at 0.25 and 0.70: the three cells cost about 10–13 % of the clock and 12–15 % of the processor.
+- With the goal of one area, 17 cells, on `engine` 8b08ae6 and `learner-model` v0.1.23, 2026-12-04: `just gate record` 2 min 53 s at a load average of 6.18 at its start, `just gate exact` 3 min 21 s at 56.81 and `just gate` 2 min 57 s at 48.79 — neighbouring containers loading the host, so the times say nothing of the gate's size.
 
 ### 1.3. The decisive run
 
@@ -288,7 +289,7 @@ Values in the direction of the criterion, less is better:
 
 ## 4. The goal for the tutor
 
-The runs of the criterion of the goal: the populations `T-none`, `T-area`, `T-skill`, `D-grade1`, `D-grade3`, `D-grade5`, `TD-grade1`, `TD-grade3` and `TD-grade5`, 2,000 working learners a cell, in 20 parts of `sim run` on the 20 processors of the development container and `sim merge`, built through the workspace of the clones of the branch `e32`, `learner-model` 5d7070f. Each with no goal set: `GATE_ENGINE=<the engine> just gate exact` on `sim` before the goal's code. The intervals are 95 %; the reports are `evaluations/goal-<n>/report.md`.
+The runs of the criterion of the goal of up to three items, area or skill, `goal-1` and `goal-2`: the populations `T-none`, `T-area`, `T-skill`, `D-grade1`, `D-grade3`, `D-grade5`, `TD-grade1`, `TD-grade3` and `TD-grade5`, 2,000 working learners a cell, in 20 parts of `sim run` on the 20 processors of the development container and `sim merge`, built through the workspace of the clones of the branch `e32`, `learner-model` 5d7070f. Each with no goal set: `GATE_ENGINE=<the engine> just gate exact` on `sim` before the goal's code. The intervals are 95 %; the reports are `evaluations/goal-<n>/report.md`.
 
 ### 4.1. `goal-1`
 
@@ -319,3 +320,25 @@ The runs of the criterion of the goal: the populations `T-none`, `T-area`, `T-sk
 | `T-skill`, `E8.retention` | 0.9275 [0.9255; 0.9295] | 0.9301 [0.9282; 0.9319] | |
 
 `fair` under the goal, worse by at most against the tolerance: grade 1 `M11.answers` 0.9645 against 2.636, `M11.same` 0.0025 against 0.0308, `M11.band` 0.0116 against 0.0133; grade 5 2.607 against 4.093, 0.017 against 0.0415, 0.0152 against 0.0155 — all six held, `M11.band` of grade 5 by little. `M11.same` with no goal and with the far skill: grade 1 0.909 and 0.921, grade 5 0.812 and 0.814.
+
+### 4.3. `goal-3`
+
+The goal of one area, `engine` 8b08ae6 of the branch `e36` with `learner-model` v0.1.23, 2026-12-04: the populations `T-none`, `T-area`, `D-grade1`, `D-grade3`, `D-grade5`, `TD-grade1`, `TD-grade3` and `TD-grade5`, 2,000 working learners a cell, in 20 parts of `sim run` and `sim merge`, built by go.mod on the pseudo-version of that commit. The run 8 min 39 s by the clock, at a load average of 3.02 at its start and 17.62 at its end, neighbouring containers loading the host; SHA-256 `2076fcde…615d810`. The gate with no goal set: `just gate record` on that engine, the 69 numbers of the populations with no goal the same bytes as the gate file recorded on `engine` v0.1.24.
+
+| Cell | With the goal | With the empty goal | `E7.ratio` |
+|---|---|---|---|
+| `T-area`, `E7.answers` | 120 [117.6; 122.6] | 177.7 [176.5; 179] | 0.6751 [0.6616; 0.6893] |
+| `T-area`, `E7.never` | 0.2725 [0.253; 0.293] | 0.449 [0.4275; 0.471] | |
+
+`E8` is not read: the area, `numbers`, is both maths whole on `T-area` and olympiad maths whole on `TD-`. `fair` under the goal, worse by at most against the tolerance: grade 1 `M11.answers` 1.326 against 2.218, `M11.same` 0.0075 against 0.0265, `M11.band` 0.01182 against 0.0111 — failed; grade 5 0.191 against 3.862, 0.013 against 0.04344, 0.01109 against 0.01509 — five of six held. The lines of `TD-grade1` are those of `D-grade1` to the byte: what grade 1 loses is against the reference, grade 3, which gains from the goal while grade 1 gets none.
+
+The ends of the goal, of 2,000 learners a cell, with the answers they came at:
+
+| Cell | By its result | Of them before the first answer | By the month |
+|---|---|---|---|
+| `T-area` | 46: 29 after 1 answer, 10 after 4, 7 from 100 to 194 | 0 | 0 |
+| `TD-grade1` | 2,000 | 2,000 | 0 |
+| `TD-grade3` | 211: from 1 to 196, the quartiles 78, 114 and 145; 30 after 1 answer | 0 | 42: from 160 to 198 |
+| `TD-grade5` | 197: from 2 to 194, the quartiles 103, 130 and 154 | 0 | 38: from 168 to 198 |
+
+On olympiad maths alone a learner of grade 1 has no skill of the area within reach at the first choice, so `TD-grade1` runs with no goal. The empty preview of the other ends is a moment, not the area's end. Within a lesson, after its first answer, the preview of the area gave nothing for the learner 190 of `T-area`, and five skills again at the choice after the lesson; the ends after 1 and 4 answers are of that kind. Of three learners of `TD-grade3` whose goal ended by its result in a run that read the goal only between choices, after 6, 111 and 126 answers, the preview gave skills again a few choices later, and the one whose goal ended after 6 answers held no skill of olympiad maths mastered at the end of the run.

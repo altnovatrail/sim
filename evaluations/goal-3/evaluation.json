@@ -1,0 +1,8 @@
+{
+  "evaluation": "goal-3",
+  "criterion": "goal",
+  "run": "../../runs/goal-3.jsonl",
+  "sha256": "2076fcde6c457bc5c473165315094133d96ce4ac6dded745ab61167e0615d810",
+  "exact": true,
+  "date": "2026-12-04"
+}

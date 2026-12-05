@@ -183,7 +183,7 @@ func TestEvaluateCorrection(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := &bench.File{Header: bench.Header{Set: seed.Working, Rule: "engine", Learners: criterion.Decisive, Invariants: true, Populations: []string{"D-grade1", "C-grade1"},
-		Libraries: map[string]string{"github.com/altnovatrail/engine": "v0.1.24", "github.com/altnovatrail/learner-model": "v0.1.13-0.20261116235821-" + criterion.RulesCandidate[:12]}}}
+		Libraries: map[string]string{"github.com/altnovatrail/engine": "v0.1.25-0.20261204225558-8b08ae658429", "github.com/altnovatrail/learner-model": "v0.1.13-0.20261116235821-" + criterion.RulesCandidate[:12]}}}
 	for _, p := range f.Header.Populations {
 		for n := range criterion.Decisive {
 			tr := &measure.Trace{Levels: make([]float64, measure.FairLength), Truth: make([]float64, measure.FairLength), Bands: []int{1}}
@@ -239,7 +239,7 @@ func TestEvaluateCorrection(t *testing.T) {
 // gives.
 func TestEvaluateGoal(t *testing.T) {
 	dir := t.TempDir()
-	folder := filepath.Join(dir, "evaluations", "goal-1")
+	folder := filepath.Join(dir, "evaluations", "goal-3")
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -256,7 +256,7 @@ func TestEvaluateGoal(t *testing.T) {
 				l.Graph, l.Goal = both, &measure.GoalTrace{}
 				for _, it := range p.Watches {
 					answers := 60
-					if len(p.Sets) == 0 {
+					if p.Sets == "" {
 						answers = 100 + n%7
 					}
 					l.Goal.Items = append(l.Goal.Items, measure.GoalReach{Item: string(it) + " x", Answers: answers, Reached: true, Outside: []string{}})
@@ -282,12 +282,12 @@ func TestEvaluateGoal(t *testing.T) {
 		return path
 	}
 	exact := true
-	e := evaluation{Evaluation: "goal-1", Criterion: "goal", Run: "../../run.jsonl", SHA256: hex.EncodeToString(sum[:]), Exact: &exact, Date: "2026-12-02"}
+	e := evaluation{Evaluation: "goal-3", Criterion: "goal", Run: "../../run.jsonl", SHA256: hex.EncodeToString(sum[:]), Exact: &exact, Date: "2026-12-04"}
 	var stdout, stderr bytes.Buffer
 	if got := run([]string{"evaluate", write(e)}, &stdout, &stderr); got != 0 {
 		t.Fatalf("sim evaluate = %d: %s", got, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "# The goal for the tutor: goal-1") || !strings.Contains(stdout.String(), "The goal holds the criterion") {
+	if !strings.Contains(stdout.String(), "# The goal for the tutor: goal-3") || !strings.Contains(stdout.String(), "The goal holds the criterion") {
 		t.Errorf("the report:\n%s", stdout.String())
 	}
 	e.Exact = nil

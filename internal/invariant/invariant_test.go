@@ -353,9 +353,8 @@ func TestFurtherBreaches(t *testing.T) {
 	}
 }
 
-// A choice toward the goal holds I2 when it names its item and is on a skill not mastered the item
-// leads to; it breaks it with no item, an item the goal has not, an item beside another code, or a
-// goal that leads elsewhere.
+// A choice toward the goal holds I2 when the input gives an area and the choice is on a skill not
+// mastered of it; it breaks it with no goal, another area, the skill mastered, or a lesson chosen.
 func TestGoalCode(t *testing.T) {
 	ms, err := published.Modules()
 	if err != nil {
@@ -370,8 +369,7 @@ func TestGoalCode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	far := []engine.GoalItem{{Skill: "novatrail/grade-3-math/skill/comparing-fractions"}}
-	rec, err := r.Aim(far, far).All()
+	rec, err := r.Aim("numbers", []string{"numbers"}).All()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -383,31 +381,29 @@ func TestGoalCode(t *testing.T) {
 		t.Fatal(got)
 	}
 	cases := map[string]func(*run.Step){
-		"no item":        func(s *run.Step) { s.Choice.Item = 0 },
-		"a second item":  func(s *run.Step) { s.Choice.Item = 2 },
-		"a negative one": func(s *run.Step) { s.Choice.Item = -1 },
-		"another code":   func(s *run.Step) { s.Choice.Reason = engine.ReasonQueue },
-		"no goal":        func(s *run.Step) { s.Input.Goal = nil },
-		"another skill": func(s *run.Step) {
-			s.Input.Goal = []engine.GoalItem{{Skill: olympiad + "/skill/algorithms-weighing-pouring"}}
+		"no goal":      func(s *run.Step) { s.Input.Goal = "" },
+		"another area": func(s *run.Step) { s.Input.Goal = "logic" },
+		"the skill mastered": func(s *run.Step) {
+			ids := s.Skills()
+			ro := s.Input.Readout
+			ro.Modules = slices.Clone(ro.Modules)
+			for i := range ro.Modules {
+				ro.Modules[i].Skills = slices.Clone(ro.Modules[i].Skills)
+				for k := range ro.Modules[i].Skills {
+					if slices.Contains(ids, ro.Modules[i].Skills[k].Skill) {
+						ro.Modules[i].Skills[k].Mastered = true
+					}
+				}
+			}
+			s.Input.Readout = ro
 		},
-		"another area": func(s *run.Step) { s.Input.Goal = []engine.GoalItem{{Area: "logic"}} },
-		"a lesson chosen": func(s *run.Step) {
-			s.Choice.Reason, s.Choice.Item = engine.ReasonLessonChosen, 0
-		},
+		"a lesson chosen": func(s *run.Step) { s.Choice.Reason = engine.ReasonLessonChosen },
 	}
 	for name, change := range cases {
 		bad := s
-		bad.Input.Goal = slices.Clone(s.Input.Goal)
 		change(&bad)
 		if got := reasonCode(bad); len(got) == 0 {
-			t.Errorf("%s: no breach of I2 on %+v toward %v", name, bad.Choice, bad.Input.Goal)
+			t.Errorf("%s: no breach of I2 on %+v toward %q", name, bad.Choice, bad.Input.Goal)
 		}
-	}
-	// The area that holds the skill leads to it too.
-	ok := s
-	ok.Input.Goal = []engine.GoalItem{{Area: "numbers"}}
-	if got := reasonCode(ok); len(got) != 0 {
-		t.Errorf("toward the area: %v", got)
 	}
 }

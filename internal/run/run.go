@@ -98,17 +98,21 @@ type Record struct {
 	// Corrected is the first answers before the adult corrected the module level, 0 when no adult
 	// did (C-).
 	Corrected int
-	// Goal are the items of the goal for the tutor the run watches, in their order (Aim).
+	// Goal are the areas of the goal for the tutor the run watches, in their order (Aim).
 	Goal []Reach
+	// Ended is the first answers by the choice at which the goal for the tutor the run set ended by
+	// its result, and MonthOver by the choice at which it ended since a month had passed; -1 while
+	// it has not, or when the run sets none.
+	Ended, MonthOver int
 }
 
-// Reach is an item of the goal for the tutor a run watches: the item; the skills by full ID whose
-// mastery reaches it, as they stood when the goal was set — a skill item's skill, or the skills that
-// replaced a retired one; an area item's skills the preview of the goal named, the five the tutor
-// is shown —; and the first answers of items with a verdict by the end of the attempt after which
-// the model held every one of them mastered at once, -1 while it has not.
+// Reach is an area of the goal for the tutor a run watches: the area; the skills by full ID whose
+// mastery reaches it, those the preview of the goal named when it was set, the five the tutor is
+// shown; and the first answers of items with a verdict by the end of the attempt after which the
+// model held every one of them mastered at once, or by the choice the preview of the area first
+// gave nothing at, -1 while neither came.
 type Reach struct {
-	Item    engine.GoalItem
+	Area    string
 	Skills  []string
 	Answers int
 }
@@ -128,10 +132,13 @@ type Run struct {
 	verdicts []string // the skills with a verdict of the modules, by full ID, for the ceiling
 	// choose is the engine's rule: engine.Choose, or a test's.
 	choose func(engine.Input) (engine.Choice, error)
-	// goal is the goal for the tutor every input gives the engine once the run has set it, and
-	// watches the items whose reach the run records; aimed tells that the run has set them.
-	goal, watches []engine.GoalItem
-	aimed         bool
+	// goal is the area of the goal for the tutor every input gives the engine once the run has set
+	// it, until it ends, a month later, until, or by its result before; watches are the areas whose
+	// reach the run records; aimed tells that the run has set them.
+	goal    string
+	until   int64
+	watches []string
+	aimed   bool
 
 	state      learnermodel.State
 	runs       []engine.Run
@@ -162,7 +169,7 @@ func New(l *learner.Learner, modules []*pack.Module, limit Limit) (*Run, error) 
 	r := &Run{
 		l: l, cal: l.NewCalendar(), graphs: learnermodel.Graphs{}, limit: limit, rubrics: map[string]bool{}, choose: engine.Choose,
 		issued: map[string]engine.SkillIssue{}, choices: map[string]int64{},
-		rec: Record{Unit: l.Unit, Learner: l},
+		rec: Record{Unit: l.Unit, Learner: l, Ended: -1, MonthOver: -1},
 	}
 	r.modules = slices.SortedFunc(slices.Values(modules), func(x, y *pack.Module) int { return strings.Compare(x.ID, y.ID) })
 	for _, m := range r.modules {
@@ -197,11 +204,12 @@ func (r *Run) Use(rule Rule) *Run {
 }
 
 // Aim has the run set the goal for the tutor before the learner's first choice, at its time, as an
-// adult sets it — every input from then on gives the engine sets —, and record the reach of each
-// item of watches from then: the items it sets, or, on the same learners with no goal, the items
-// whose time to the goal is read against them. A new run sets no goal and watches nothing.
-func (r *Run) Aim(sets, watches []engine.GoalItem) *Run {
-	r.goal, r.watches = slices.Clone(sets), slices.Clone(watches)
+// adult sets it — every input from then on gives the engine the area goal, empty for none, until
+// the goal ends, a month later or by its result before —, and record the reach of each area of
+// watches from then: the one it sets, or, on the same learners with no goal, the areas whose time
+// to the goal is read against them. A new run sets no goal and watches nothing.
+func (r *Run) Aim(goal string, watches []string) *Run {
+	r.goal, r.watches = goal, slices.Clone(watches)
 	return r
 }
 
@@ -268,6 +276,9 @@ func (r *Run) Step() error {
 	}
 	in, err := r.input(at)
 	if err != nil {
+		return err
+	}
+	if err := r.settle(&in); err != nil {
 		return err
 	}
 	pool, err := r.pool(at)
@@ -465,6 +476,9 @@ func (r *Run) call(at int64) (engine.Input, engine.Choice, error) {
 	if err != nil {
 		return in, engine.Choice{}, err
 	}
+	if err := r.settle(&in); err != nil {
+		return in, engine.Choice{}, err
+	}
 	c, err := r.choose(in)
 	if err != nil {
 		return in, c, fmt.Errorf("%w: the engine refuses the input at %d: %w", ErrRun, at, err)
@@ -538,7 +552,7 @@ func (r *Run) input(at int64) (engine.Input, error) {
 	}
 	return engine.Input{
 		Time: at, Readout: ro, Modules: r.suited, Runs: slices.Clone(r.runs), RubricDone: slices.Clone(r.rubricDone),
-		Last: r.last, HasLast: r.hasLast, Summary: r.summary(), Goal: slices.Clone(r.goal),
+		Last: r.last, HasLast: r.hasLast, Summary: r.summary(), Goal: r.goal,
 	}, nil
 }
 
