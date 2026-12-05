@@ -7,7 +7,7 @@ Written down before the run, in docs/decisions.md of sim. The goal is one area. 
 ## The run
 
 - github.com/altnovatrail/learner-model v0.1.23 and github.com/altnovatrail/engine v0.1.25-0.20261204225558-8b08ae658429, 2000 learners a cell, SHA-256 2076fcde6c457bc5c473165315094133d96ce4ac6dded745ab61167e0615d810
-- sim v0.1.44+dirty
+- sim v0.1.45-0.20261205002643-a353610056f3
 - the date: 2026-12-04
 
 ## The numbers
