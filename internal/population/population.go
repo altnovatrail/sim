@@ -35,11 +35,11 @@ type Population struct {
 	// the goal and the cells of fairness under the goal read against it. Empty for any other
 	// population.
 	Twin string
-	// Sets are the items of the goal for the tutor the population sets before the learner's first
-	// choice, in order; none, no goal.
-	Sets []Item
-	// Watches are the items whose time to the goal the lines of the population record: those it sets,
-	// and on a twin the items of the populations that read against it.
+	// Sets is the kind of the goal for the tutor the population sets before the learner's first
+	// choice; empty, no goal.
+	Sets Item
+	// Watches are the kinds of the goal whose time to the goal the lines of the population record:
+	// the one it sets, and on a twin those of the populations that read against it.
 	Watches []Item
 	// sides change the base population's assumptions, the first for the even learners and the
 	// second, when there is one, for the odd.

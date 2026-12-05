@@ -384,25 +384,3 @@ func (m *Module) Text() ([]byte, error) {
 	}
 	return json.Marshal(v)
 }
-
-// Needs gives the skills of a graph a skill needs: its prerequisites among them, and theirs, each
-// once. An anchor skill is no skill of the graph, and it is none of them.
-func Needs(g learnermodel.Graph, id string) []string {
-	var out []string
-	next := []string{id}
-	for len(next) > 0 {
-		cur := next[0]
-		next = next[1:]
-		i := slices.IndexFunc(g.Skills, func(s learnermodel.Skill) bool { return s.ID == cur })
-		if i < 0 {
-			continue
-		}
-		for _, p := range g.Skills[i].Prerequisites {
-			if p != id && !slices.Contains(out, p) && slices.ContainsFunc(g.Skills, func(s learnermodel.Skill) bool { return s.ID == p }) {
-				out = append(out, p)
-				next = append(next, p)
-			}
-		}
-	}
-	return out
-}

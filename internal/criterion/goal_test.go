@@ -17,26 +17,26 @@ import (
 // both is the graph of the populations of the goal: the two maths together.
 var both = []string{population.Olympiad, population.Grade3}
 
-// goalRun gives a run of the goal: T-none watching the area and the far skill, T-area and T-skill
-// with them set, the learner n reaching each item after answers(population, item, n) — at
-// measure.GoalLength or beyond, never —, and the cells of fairness by the grade with no goal and
-// with it, the learner n of a grade under the goal apart from the reference by 2.5 until the answer
-// from(n).
-func goalRun(answers func(pop, item string, n int) int, from func(n int) int) *bench.File {
+// goalRun gives a run of the goal: T-none watching the area, T-area with it set, the learner n
+// reaching it after answers(population, n) — at measure.GoalLength or beyond, never —, and the
+// cells of fairness by the grade with no goal and with it, the learner n of a grade under the goal
+// apart from the reference by 2.5 until the answer from(n). With outside, the area leaves olympiad
+// maths outside. The goal of TD-grade1 ends before the first answer, and that of every third
+// learner of T-area after 90 answers.
+func goalRun(answers func(pop string, n int) int, from func(n int) int, outside bool) *bench.File {
 	f := withFairness(bare("engine", seed.Working, baseSide, false), olympiad, soon, even)
-	items := map[string][]string{population.GoalTwin: {"area numbers", "skill x"}, "T-area": {"area numbers"}, "T-skill": {"skill x"}}
-	for _, pop := range []string{population.GoalTwin, "T-area", "T-skill"} {
+	for _, pop := range []string{population.GoalTwin, "T-area"} {
 		for n := range learners {
-			tr := &measure.GoalTrace{}
-			for _, it := range items[pop] {
-				a := answers(pop, it, n)
-				r := measure.GoalReach{Item: it, Skills: []string{"x"}, Answers: min(a, measure.GoalLength), Reached: a < measure.GoalLength, Outside: []string{}, Reviews: n % 3}
-				if it == "skill x" {
-					r.Outside, r.Retention, r.Retained = []string{population.Olympiad}, 0.9, 1
-				}
-				tr.Items = append(tr.Items, r)
+			a := answers(pop, n)
+			r := measure.GoalReach{Item: "area numbers", Skills: []string{"x"}, Answers: min(a, measure.GoalLength), Reached: a < measure.GoalLength, Outside: []string{}, Reviews: n % 3}
+			if outside {
+				r.Outside, r.Retention, r.Retained = []string{population.Olympiad}, 0.9, 1
 			}
-			f.Lines = append(f.Lines, bench.Line{Population: pop, Graph: both, N: n, Sums: measure.Sums{"learners": 1}, Oracle: measure.Sums{"learners": 1}, Goal: tr})
+			l := bench.Line{Population: pop, Graph: both, N: n, Sums: measure.Sums{"learners": 1}, Oracle: measure.Sums{"learners": 1}, Goal: &measure.GoalTrace{Items: []measure.GoalReach{r}}}
+			if pop == "T-area" && n%3 == 0 {
+				l.Ended = new(90)
+			}
+			f.Lines = append(f.Lines, l)
 		}
 	}
 	for _, p := range population.Goals {
@@ -52,24 +52,29 @@ func goalRun(answers func(pop, item string, n int) int, from func(n int) int) *b
 				}
 				tr.Levels = append(tr.Levels, x)
 			}
-			f.Lines = append(f.Lines, bench.Line{Population: p.Name, Graph: olympiad, N: n, Sums: measure.Sums{"learners": 1}, Oracle: measure.Sums{"learners": 1}, Fair: tr})
+			l := bench.Line{Population: p.Name, Graph: olympiad, N: n, Sums: measure.Sums{"learners": 1}, Oracle: measure.Sums{"learners": 1}, Fair: tr}
+			if p.Name == "TD-grade1" {
+				l.Ended = new(0)
+			}
+			if p.Name == "TD-grade5" && n == 0 {
+				l.MonthOver = new(180)
+			}
+			f.Lines = append(f.Lines, l)
 		}
 	}
 	return f
 }
 
-// faster has the goal reach each item in 60 answers, and the twin the area in 100 to 102 and the
-// far skill in 150, but for one learner in four, who never does.
-func faster(pop, item string, n int) int {
+// faster has the goal reach the area in 60 answers, and the twin in 100 to 102, but for one
+// learner in four, who never does.
+func faster(pop string, n int) int {
 	switch {
 	case pop != population.GoalTwin:
 		return 60
-	case item == "area numbers":
-		return 100 + n%3
 	case n%4 == 0:
 		return measure.GoalLength
 	}
-	return 150
+	return 100 + n%3
 }
 
 // evaluateGoal evaluates a run of the goal with the decisive run lowered to the test's learners.
@@ -78,59 +83,75 @@ func evaluateGoal(t *testing.T, f *bench.File, exact bool) (*GoalResult, error) 
 	prior := decisive
 	decisive = learners
 	t.Cleanup(func() { decisive = prior })
-	return EvaluateGoal(GoalEvaluation{Name: "goal-1", Date: "2026-12-02", Version: "v0.1.30", Digest: "abc", Run: f, Exact: exact})
+	return EvaluateGoal(GoalEvaluation{Name: "goal-3", Date: "2026-12-04", Version: "v0.1.30", Digest: "abc", Run: f, Exact: exact})
 }
 
-// The goal holds when the time to each item with it set is shorter than with none at the high end
+// The goal holds when the time to the area with it set is shorter than with none at the high end
 // of the interval of the ratio, fair holds under the goal, and the gate held to the bit; the report
-// gives the numbers and the paragraph for the DPIA.
+// gives the numbers, the ends of the goal by its result and the paragraph for the DPIA.
 func TestEvaluateGoal(t *testing.T) {
-	r, err := evaluateGoal(t, goalRun(faster, func(int) int { return 0 }), true)
+	r, err := evaluateGoal(t, goalRun(faster, func(int) int { return 0 }, false), true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !r.All || len(r.Cells) != 2 || r.Cells[0].Cell != "T-area/"+strings.Join(both, "+") || r.Cells[1].Item != "skill x" {
-		t.Fatalf("a goal that holds: %+v, %v", r.Cells, r.Holds)
+	if !r.All || r.Cell.Cell != "T-area/"+strings.Join(both, "+") || r.Cell.Item != "area numbers" {
+		t.Fatalf("a goal that holds: %+v, %v", r.Cell, r.Holds)
 	}
-	area, skill := r.Cells[0].Numbers, r.Cells[1].Numbers
-	// The twin's mean on the area is 101, on the far skill 150 for three in four and 200 for the rest.
-	if want := 60.0 / 101; area[0].Name != "E7.ratio" || area[0].Value != want || area[0].High >= 1 {
+	area := r.Cell.Numbers
+	// The twin's mean is 200 for one in four and about 101 for the rest.
+	var twin float64
+	for n := range learners {
+		twin += float64(faster(population.GoalTwin, n))
+	}
+	if want := float64(float64(60*learners) / twin); area[0].Name != "E7.ratio" || math.Abs(area[0].Value-want) > 1e-12 || area[0].High >= 1 {
 		t.Errorf("E7.ratio of the area: %+v, want %v", area[0], want)
 	}
-	if skill[0].Value != 60.0/162.5 || skill[2].Value != 0 || skill[6].Value != 0.25 || math.Abs(skill[3].Value-0.9) > 1e-9 || !skill[3].Read || area[3].Read {
-		t.Errorf("the far skill: ratio %v, never %v and %v, retention %+v; the area's retention %+v", skill[0].Value, skill[2].Value, skill[6].Value, skill[3], area[3])
+	if area[2].Value != 0 || area[6].Value != 0.25 || area[3].Read || area[4].Read {
+		t.Errorf("never %v and %v, E8 %+v %+v", area[2].Value, area[6].Value, area[3], area[4])
 	}
 	if len(r.Fair) != 6 || slices.ContainsFunc(r.Fair, func(k Check) bool { return !k.Met || !strings.HasPrefix(k.Cell, "D-grade") }) {
 		t.Errorf("fair under the goal: %+v", r.Fair)
+	}
+	thirds := (learners + 2) / 3
+	want := []GoalEnds{{"T-area/" + strings.Join(both, "+"), learners, thirds, 0, 0}, {"TD-grade1/" + population.Olympiad, learners, learners, learners, 0}, {population.GoalReference + "/" + population.Olympiad, learners, 0, 0, 0}, {"TD-grade5/" + population.Olympiad, learners, 0, 0, 1}}
+	if !slices.Equal(r.Ends, want) {
+		t.Errorf("the ends %+v, want %+v", r.Ends, want)
 	}
 	var b bytes.Buffer
 	if err := r.Write(&b); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"holds the criterion", "| 1. E7.ratio of T-area/", "0.594", "| 4. the gate to the bit", "## For spec's DPIA", "E8.reviews"} {
+	for _, want := range []string{"holds the criterion", "| 1. E7.ratio of T-area/", "| 3. the gate to the bit", "## For spec's DPIA", "E8.reviews", "E8 was not read", "| TD-grade1/" + population.Olympiad + " |"} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("the report lacks %q:\n%s", want, b.String())
 		}
+	}
+
+	r, err = evaluateGoal(t, goalRun(faster, func(int) int { return 0 }, true), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if area := r.Cell.Numbers; !r.All || math.Abs(area[3].Value-0.9) > 1e-9 || !area[4].Read || !area[8].Read {
+		t.Errorf("an area with a module outside: %+v", area)
+	}
+	b.Reset()
+	if err := r.Write(&b); err != nil || !strings.Contains(b.String(), "The modules outside the area kept") {
+		t.Errorf("the report with a module outside: %v\n%s", err, b.String())
 	}
 }
 
 // Each condition fails alone: a goal no faster on the area, a grade that comes later under the
 // goal, a gate not to the bit; and the report says so.
 func TestEvaluateGoalFails(t *testing.T) {
-	same := func(pop, item string, n int) int {
-		if item == "area numbers" {
-			return 100 + n%3
-		}
-		return faster(pop, item, n)
-	}
+	same := func(_ string, n int) int { return faster(population.GoalTwin, n) }
 	for name, c := range map[string]struct {
 		f     *bench.File
 		exact bool
 		fails int
 	}{
-		"no faster": {goalRun(same, func(int) int { return 0 }), true, 0},
-		"unfair":    {goalRun(faster, func(n int) int { return 10 + n }), true, 2},
-		"not exact": {goalRun(faster, func(int) int { return 0 }), false, 3},
+		"no faster": {goalRun(same, func(int) int { return 0 }, false), true, 0},
+		"unfair":    {goalRun(faster, func(n int) int { return 10 + n }, false), true, 1},
+		"not exact": {goalRun(faster, func(int) int { return 0 }, false), false, 2},
 	} {
 		r, err := evaluateGoal(t, c.f, c.exact)
 		if err != nil {
@@ -150,14 +171,14 @@ func TestEvaluateGoalFails(t *testing.T) {
 // goal, with too few learners, or one that breaks an invariant.
 func TestEvaluateGoalRefuses(t *testing.T) {
 	drop := func(pop string) *bench.File {
-		f := goalRun(faster, func(int) int { return 0 })
+		f := goalRun(faster, func(int) int { return 0 }, false)
 		f.Lines = slices.DeleteFunc(f.Lines, func(l bench.Line) bool { return l.Population == pop })
 		return f
 	}
-	broken := goalRun(faster, func(int) int { return 0 })
+	broken := goalRun(faster, func(int) int { return 0 }, false)
 	broken.Lines[0].Breaches = []string{"I2: a code"}
 	for name, f := range map[string]*bench.File{
-		"no T-skill":    drop("T-skill"),
+		"no T-area":     drop("T-area"),
 		"no TD-grade5":  drop("TD-grade5"),
 		"no D-grade1":   drop("D-grade1"),
 		"a breach":      broken,
@@ -171,10 +192,10 @@ func TestEvaluateGoalRefuses(t *testing.T) {
 	prior := decisive
 	decisive = learners + 1
 	t.Cleanup(func() { decisive = prior })
-	if _, err := EvaluateGoal(GoalEvaluation{Name: "goal-1", Date: "2026-12-02", Digest: "abc", Run: goalRun(faster, func(int) int { return 0 })}); !errors.Is(err, ErrCriterion) {
+	if _, err := EvaluateGoal(GoalEvaluation{Name: "goal-3", Date: "2026-12-04", Digest: "abc", Run: goalRun(faster, func(int) int { return 0 }, false)}); !errors.Is(err, ErrCriterion) {
 		t.Errorf("too few learners: %v", err)
 	}
-	if _, err := EvaluateGoal(GoalEvaluation{Run: goalRun(faster, func(int) int { return 0 })}); !errors.Is(err, ErrCriterion) {
+	if _, err := EvaluateGoal(GoalEvaluation{Run: goalRun(faster, func(int) int { return 0 }, false)}); !errors.Is(err, ErrCriterion) {
 		t.Errorf("no name: %v", err)
 	}
 }

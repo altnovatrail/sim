@@ -2,8 +2,8 @@
   "libraries": {
     "github.com/altnovatrail/engine": {
       "repository": "altnovatrail/engine",
-      "commit": "6d90afdbb65b3ebd2a23713999b4a97b26d714df",
-      "version": "v0.1.24"
+      "commit": "8b08ae6584291ce918973d7638c5c24a2b4aab3c",
+      "version": ""
     },
     "github.com/altnovatrail/learner-model": {
       "repository": "altnovatrail/learner-model",
@@ -41,7 +41,7 @@
     "github.com/altnovatrail/sim": "1.27.3"
   },
   "bands": {
-    "reason": "Ship of e32: the base of the gate moves to the releases of the goal's code, engine v0.1.24 and learner-model v0.1.23 (the code of 26e38d8 and 5d7070f the bands were recorded on), with spec v0.25.0; the same bits, recorded anew for the reason alone (R82)",
+    "reason": "T564: the base of the gate moves to the engine of the goal of one area, engine 8b08ae6 of the branch e36 before its release, with learner-model v0.1.23; T-skill leaves the gate, T-none and T-area hold E7 on the area, and the 69 numbers with no goal are the same bits (R79, R81, R82)",
     "numbers": [
       {
         "cell": "G0/novatrail/olympiad-math",
@@ -542,34 +542,6 @@
       },
       {
         "cell": "T-none/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E7.answers.skill",
-        "read": true,
-        "value": 200,
-        "half": 0
-      },
-      {
-        "cell": "T-none/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E7.never.skill",
-        "read": true,
-        "value": 1,
-        "half": 0
-      },
-      {
-        "cell": "T-none/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E8.retention.skill",
-        "read": true,
-        "value": 0.9325453440524756,
-        "half": 0.0047212798685434265
-      },
-      {
-        "cell": "T-none/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E8.reviews.skill",
-        "read": true,
-        "value": 2.496,
-        "half": 0.20400000000000018
-      },
-      {
-        "cell": "T-none/novatrail/olympiad-math+novatrail/grade-3-math",
         "number": "E2.stuck",
         "read": true,
         "value": 0,
@@ -586,22 +558,22 @@
         "cell": "T-area/novatrail/olympiad-math+novatrail/grade-3-math",
         "number": "E7.ratio.area",
         "read": true,
-        "value": 0.6939692761789763,
-        "half": 0.03490090549750158
+        "value": 0.6807540081840746,
+        "half": 0.03744086547428349
       },
       {
         "cell": "T-area/novatrail/olympiad-math+novatrail/grade-3-math",
         "number": "E7.answers.area",
         "read": true,
-        "value": 124.14,
-        "half": 6.755999999999993
+        "value": 121.776,
+        "half": 7.061999999999998
       },
       {
         "cell": "T-area/novatrail/olympiad-math+novatrail/grade-3-math",
         "number": "E7.never.area",
         "read": true,
-        "value": 0.288,
-        "half": 0.05399999999999999
+        "value": 0.276,
+        "half": 0.054000000000000006
       },
       {
         "cell": "T-area/novatrail/olympiad-math+novatrail/grade-3-math",
@@ -612,55 +584,6 @@
       },
       {
         "cell": "T-area/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E2.nothing",
-        "read": true,
-        "value": 0,
-        "half": 0
-      },
-      {
-        "cell": "T-skill/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E7.ratio.skill",
-        "read": true,
-        "value": 1,
-        "half": 0
-      },
-      {
-        "cell": "T-skill/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E7.answers.skill",
-        "read": true,
-        "value": 200,
-        "half": 0
-      },
-      {
-        "cell": "T-skill/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E7.never.skill",
-        "read": true,
-        "value": 1,
-        "half": 0
-      },
-      {
-        "cell": "T-skill/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E8.retention.skill",
-        "read": true,
-        "value": 0.9299681463164452,
-        "half": 0.00488430106337534
-      },
-      {
-        "cell": "T-skill/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E8.reviews.skill",
-        "read": true,
-        "value": 2.436,
-        "half": 0.21199999999999997
-      },
-      {
-        "cell": "T-skill/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E2.stuck",
-        "read": true,
-        "value": 0,
-        "half": 0
-      },
-      {
-        "cell": "T-skill/novatrail/olympiad-math+novatrail/grade-3-math",
         "number": "E2.nothing",
         "read": true,
         "value": 0,

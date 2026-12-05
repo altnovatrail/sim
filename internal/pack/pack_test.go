@@ -119,12 +119,6 @@ func TestTranslate(t *testing.T) {
 	if !slices.Equal(m.Areas, areas) {
 		t.Errorf("areas %v, want %v: the package's skill_areas, by full ID", m.Areas, areas)
 	}
-	if got := Needs(m.Graph, mod+"/skill/b"); !slices.Equal(got, []string{mod + "/skill/a"}) {
-		t.Errorf("b needs %v: a of its module, and no anchor", got)
-	}
-	if got := Needs(m.Graph, mod+"/skill/a"); len(got) != 0 {
-		t.Errorf("a needs %v", got)
-	}
 
 	sheet, err := m.Task(mod + "/task/t-sheet")
 	if err != nil {

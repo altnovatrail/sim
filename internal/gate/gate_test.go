@@ -198,7 +198,7 @@ func TestReadWrite(t *testing.T) {
 	if got := Numbers("G1"); !slices.Equal(got, []string{"M7.error.10", "E2.stuck", "E2.nothing"}) {
 		t.Errorf("Numbers(G1) = %v", got)
 	}
-	if len(Cells()) != 18 {
+	if len(Cells()) != 17 {
 		t.Errorf("%d cells: %v", len(Cells()), Cells())
 	}
 	c := Config(bench.Part{K: 1, N: 4}, nil)
@@ -268,9 +268,9 @@ func TestParseGoMod(t *testing.T) {
 	}
 }
 
-// goalTrace gives a learner of a population of the goal the trace of each item it watches: the
-// learner k reaches the area after 100 + k%5 answers with the goal set, 150 + k%5 with none, and
-// never reaches the far skill; nil for a population of no goal.
+// goalTrace gives a learner of a population of the goal the trace of the area it watches: the
+// learner k reaches it after 100 + k%5 answers with the goal set, 150 + k%5 with none; nil for a
+// population of no goal.
 func goalTrace(pop string, k int) *measure.GoalTrace {
 	p, _ := population.Named(pop)
 	if len(p.Watches) == 0 {
@@ -278,23 +278,18 @@ func goalTrace(pop string, k int) *measure.GoalTrace {
 	}
 	t := &measure.GoalTrace{}
 	for _, it := range p.Watches {
-		r := measure.GoalReach{Item: string(it) + " x", Answers: measure.GoalLength, Outside: []string{}}
-		if it == population.AreaItem {
-			r.Answers, r.Reached = 150+k%5, true
-			if slices.Contains(p.Sets, it) {
-				r.Answers = 100 + k%5
-			}
-		} else {
-			r.Outside, r.Retention, r.Retained, r.Reviews = []string{population.Olympiad}, float64(0.9*float64(1+k%3)), 1+k%3, k%4
+		r := measure.GoalReach{Item: string(it) + " x", Answers: 150 + k%5, Reached: true, Outside: []string{}}
+		if p.Sets == it {
+			r.Answers = 100 + k%5
 		}
 		t.Items = append(t.Items, r)
 	}
 	return t
 }
 
-// The numbers of the goal in the gate are read on the item their name ends with: the time to the
-// goal and the share who never reach it on each, the ratio to the twin on the item set, and E8 on
-// the far skill; a run with no trace of the goal reads none of them.
+// The numbers of the goal in the gate are read on the area their name ends with: the time to the
+// goal and the share who never reach it, and the ratio to the twin on the cell that sets it; a run
+// with no trace of the goal reads none of them.
 func TestGoalValues(t *testing.T) {
 	file(t)
 	values, err := Values(results(0, "", ""))
@@ -316,20 +311,16 @@ func TestGoalValues(t *testing.T) {
 		return float64(float64(s) / float64(learners))
 	}
 	for key, want := range map[string]float64{
-		population.GoalTwin + both + " E7.answers.area":  mean(150),
-		population.GoalTwin + both + " E7.never.area":    0,
-		population.GoalTwin + both + " E7.answers.skill": measure.GoalLength,
-		population.GoalTwin + both + " E7.never.skill":   1,
-		"T-area" + both + " E7.answers.area":             mean(100),
-		"T-area" + both + " E7.ratio.area":               float64(mean(100) / mean(150)),
-		"T-skill" + both + " E7.ratio.skill":             1,
-		"T-skill" + both + " E8.retention.skill":         0.9,
+		population.GoalTwin + both + " E7.answers.area": mean(150),
+		population.GoalTwin + both + " E7.never.area":   0,
+		"T-area" + both + " E7.answers.area":            mean(100),
+		"T-area" + both + " E7.ratio.area":              float64(mean(100) / mean(150)),
 	} {
 		if g, ok := got[key]; !ok || math.Abs(g-want) > 1e-12 {
 			t.Errorf("%s = %v (read %v), want %v", key, g, ok, want)
 		}
 	}
-	for _, c := range []string{population.GoalTwin, "T-area", "T-skill"} {
+	for _, c := range []string{population.GoalTwin, "T-area"} {
 		n := 0
 		for _, v := range values {
 			if v.Cell == c+both {
@@ -348,22 +339,13 @@ func TestGoalValues(t *testing.T) {
 		t.Error("a run with no trace of the goal read its numbers")
 	}
 	f = results(0, "", "")
-	for i, l := range f.Lines {
-		if l.Population == "T-area" {
-			f.Lines[i].Goal.Items[0].Item = "skill x"
-		}
-	}
-	if _, err := Values(f); err == nil || !strings.Contains(err.Error(), "E7.ratio.area") {
-		t.Errorf("a cell that watches another item than its numbers name: %v", err)
-	}
-	f = results(0, "", "")
 	for _, l := range f.Lines {
-		if l.Population == population.GoalTwin {
-			slices.Reverse(l.Goal.Items)
+		if l.Goal != nil {
+			l.Goal.Items[0].Item = "skill x"
 		}
 	}
 	if _, err := Values(f); err == nil || !strings.Contains(err.Error(), "E7.answers.area") {
-		t.Errorf("the twin's items in another order than its numbers: %v", err)
+		t.Errorf("cells that watch another kind than their numbers name: %v", err)
 	}
 	for _, c := range []struct {
 		name, number string
@@ -371,7 +353,8 @@ func TestGoalValues(t *testing.T) {
 		ok           bool
 	}{
 		{"E7.ratio.area", "E7.ratio", population.AreaItem, true},
-		{"E8.reviews.skill", "E8.reviews", population.SkillItem, true},
+		{"E8.reviews.area", "E8.reviews", population.AreaItem, true},
+		{"E7.ratio.skill", "", "", false},
 		{"E7.answers", "", "", false},
 		{"E1.hard", "", "", false},
 	} {

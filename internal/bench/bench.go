@@ -70,8 +70,13 @@ type Line struct {
 	// alone: no other line has it, and theirs stay the bytes they were.
 	Fair *measure.Trace `json:"fair,omitempty"`
 	// Goal is the trace of E7 and E8 of the learner's run, in a cell of the goal for the tutor that
-	// watches an item alone: no other line has it.
+	// watches an area alone: no other line has it.
 	Goal *measure.GoalTrace `json:"goal,omitempty"`
+	// Ended is the first answers by the choice at which the goal for the tutor the run set ended by
+	// its result, and MonthOver by the choice at which it ended since a month had passed: a line
+	// whose run set none, or whose goal did not end so, has none.
+	Ended     *int `json:"ended,omitempty"`
+	MonthOver *int `json:"month_over,omitempty"`
 }
 
 // Config is what to run: the populations by name, the learners of each graph, the set and the rule;
@@ -228,7 +233,7 @@ func Run(c Config, w io.Writer) error {
 		if p.Fair() && c.Rule == run.Ceiling {
 			return fmt.Errorf("%w: the ceiling of the engine does not run %s, a population of fairness: M11 has no path", ErrBench, name)
 		}
-		if (len(p.Sets) > 0 || len(p.Watches) > 0) && c.Rule == run.Ceiling {
+		if (p.Sets != "" || len(p.Watches) > 0) && c.Rule == run.Ceiling {
 			return fmt.Errorf("%w: the ceiling of the engine does not run %s, a population of the goal for the tutor: it chooses toward no goal", ErrBench, name)
 		}
 		pops = append(pops, p)
@@ -302,11 +307,11 @@ func runOne(c Config, p population.Population, mods []*pack.Module, n int) (*run
 	if err != nil {
 		return nil, err
 	}
-	sets, watches, err := p.Goal(mods)
+	goal, watches, err := p.Goal(mods)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrBench, err)
 	}
-	return r.Use(c.Rule).Aim(sets, watches).All()
+	return r.Use(c.Rule).Aim(goal, watches).All()
 }
 
 // checkOf gives the check of the invariants of the n-th learner of a cell: I1 by taking each choice
@@ -334,6 +339,12 @@ func one(c Config, p population.Population, graph []string, mods []*pack.Module,
 			line.Fair = measure.Traced(rec)
 		}
 		line.Goal = measure.Goaled(rec)
+		if rec.Ended >= 0 {
+			line.Ended = &rec.Ended
+		}
+		if rec.MonthOver >= 0 {
+			line.MonthOver = &rec.MonthOver
+		}
 		for _, b := range checkOf(n)(rec) {
 			line.Breaches = append(line.Breaches, b.String())
 		}
@@ -674,7 +685,7 @@ func Goal(f *File) ([]GoalCell, error) {
 	for _, cell := range order {
 		lines := cells[cell]
 		p, _ := population.Named(lines[0].Population)
-		if p.Twin == "" || len(p.Sets) == 0 {
+		if p.Twin == "" || p.Sets == "" {
 			continue
 		}
 		twin := p.Twin + "/" + strings.Join(lines[0].Graph, "+")

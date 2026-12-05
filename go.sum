@@ -1,5 +1,5 @@
-github.com/altnovatrail/engine v0.1.24 h1:ClEtgQS03Kh/wtWP2tr3pkA1gptPPurUf2sBMS4ZqQ0=
-github.com/altnovatrail/engine v0.1.24/go.mod h1:j5g5m7Yqnp+pSeETCYeEPoCzw+AwYqPedAqsqbALEk0=
+github.com/altnovatrail/engine v0.1.25-0.20261204225558-8b08ae658429 h1:c0elcnlPYGoHkl41Draz17bpLaOBUs+EU+kM9DqOqLY=
+github.com/altnovatrail/engine v0.1.25-0.20261204225558-8b08ae658429/go.mod h1:j5g5m7Yqnp+pSeETCYeEPoCzw+AwYqPedAqsqbALEk0=
 github.com/altnovatrail/learner-model v0.1.23 h1:sOKZUnTXI47PAjoRToTNpqfm+3BJjTLiUupOrFGq4HY=
 github.com/altnovatrail/learner-model v0.1.23/go.mod h1:RXiblPvAomqm/gZw1jRhGO7Ns8dI7m1uk5g9zmUkxEU=
 github.com/altnovatrail/spec v0.25.0 h1:ubd3p1kPo+wRB31jZijthPWXK7y8qMjRWkQtSb0pHYI=

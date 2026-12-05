@@ -3,7 +3,7 @@ module github.com/altnovatrail/sim
 go 1.27.3
 
 require (
-	github.com/altnovatrail/engine v0.1.24
+	github.com/altnovatrail/engine v0.1.25-0.20261204225558-8b08ae658429
 	github.com/altnovatrail/learner-model v0.1.23
 	github.com/altnovatrail/spec v0.25.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3

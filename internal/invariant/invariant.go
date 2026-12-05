@@ -5,8 +5,8 @@
 //     call further through a lesson too —, and a run repeated on the same seeds gives the same bits
 //     (Same);
 //   - I2, the reason code: each choice of a task or a lesson has one code of the closed list, a
-//     choice of nothing none, a choice toward the goal the number of its item, and the code is true to
-//     its meaning on the facts it names;
+//     choice of nothing none, and the code is true to its meaning on the facts it names — a choice
+//     toward the goal on a skill not mastered of the area of the goal the input gives;
 //   - I3, the author's order: a skill with a rubric or without assessment comes after the skills of
 //     that kind it rests on are done;
 //   - I4, a solved task again: a task, not a template, whose solution went to the device is not
@@ -21,7 +21,6 @@ import (
 
 	"github.com/altnovatrail/engine"
 	learnermodel "github.com/altnovatrail/learner-model"
-	"github.com/altnovatrail/sim/internal/pack"
 	"github.com/altnovatrail/sim/internal/run"
 )
 
@@ -180,10 +179,10 @@ func Failed(r engine.SkillResult) bool {
 
 // reasonCode gives the breaches of I2 on a step: a choice of a task or a lesson has one code of the
 // closed list ReasonCode that the engine's choice gives — not that of a lesson the learner chose —,
-// a choice toward the goal the number of its item beside it, a choice of nothing none; and the code
-// holds, on one of the choice's skills, the facts its meaning names. Of each meaning the bench
-// checks what it can read without the engine's own rule: what a skill was given, what the model
-// reads of it and of its module, the last attempt, the runs and the goal.
+// a choice of nothing none; and the code holds, on one of the choice's skills, the facts its
+// meaning names. Of each meaning the bench checks what it can read without the engine's own rule:
+// what a skill was given, what the model reads of it and of its module, the last attempt, the runs
+// and the goal.
 func reasonCode(s run.Step) []string {
 	c, in := s.Choice, s.Input
 	if c.Kind == engine.ChoiceNothing {
@@ -197,9 +196,6 @@ func reasonCode(s run.Step) []string {
 	}
 	if c.Reason < engine.ReasonConsolidation || c.Reason > engine.ReasonToGoal || c.Reason == engine.ReasonLessonChosen {
 		return []string{fmt.Sprintf("the code %d is not one of the closed list the engine's choice gives", c.Reason)}
-	}
-	if (c.Reason == engine.ReasonToGoal) != (c.Item != 0) || c.Item < 0 || int(c.Item) > len(in.Goal) {
-		return []string{fmt.Sprintf("the code %d names the item %d of a goal of %d items: an item, from 1, beside the code to the goal alone", c.Reason, c.Item, len(in.Goal))}
 	}
 	ids := s.Skills()
 	if len(ids) == 0 {
@@ -259,9 +255,9 @@ func reasonCode(s run.Step) []string {
 		meaning = "a skill given before"
 		ok = holds(func(v view) bool { return v.issue.Issued })
 	case engine.ReasonToGoal:
-		meaning = "a skill not mastered that the item of the goal leads to"
-		ok = holds(func(v view) bool {
-			return !(v.hasRead && v.read.Mastered) && leadsTo(in, in.Goal[c.Item-1], v.skill.ID)
+		meaning = "a skill not mastered of the area of the goal"
+		ok = in.Goal != "" && holds(func(v view) bool {
+			return !(v.hasRead && v.read.Mastered) && inArea(in, in.Goal, v.skill.ID)
 		})
 	}
 	if !ok {
@@ -270,29 +266,12 @@ func reasonCode(s run.Step) []string {
 	return nil
 }
 
-// leadsTo tells whether an item of the goal leads to a skill, by the graphs and areas of the input:
-// an area to the skills it holds in any module; a skill to itself and to the skills of its module it
-// needs, through their prerequisites too; a skill the current version of its module retired, to the
-// skills that replaced it and to what they need. Which of them comes first is the engine's rule.
-func leadsTo(in engine.Input, item engine.GoalItem, id string) bool {
-	for _, m := range in.Modules {
-		if item.Area != "" {
-			if slices.ContainsFunc(m.Areas, func(a engine.SkillArea) bool { return a.Skill == id && a.Area == item.Area }) {
-				return true
-			}
-			continue
-		}
-		targets := []string{item.Skill}
-		if i := slices.IndexFunc(m.Graph.Retired, func(r learnermodel.RetiredSkill) bool { return r.ID == item.Skill }); i >= 0 {
-			targets = m.Graph.Retired[i].ReplacedBy
-		}
-		for _, t := range targets {
-			if t == id || slices.Contains(pack.Needs(m.Graph, t), id) {
-				return true
-			}
-		}
-	}
-	return false
+// inArea tells whether the area of the goal holds a skill, by the areas of the modules of the
+// input. Which of its skills comes first is the engine's rule.
+func inArea(in engine.Input, area, id string) bool {
+	return slices.ContainsFunc(in.Modules, func(m engine.Module) bool {
+		return slices.ContainsFunc(m.Areas, func(a engine.SkillArea) bool { return a.Skill == id && a.Area == area })
+	})
 }
 
 // authorOrder gives the breach of I3 on a step: a choice by the author's order is on a skill whose
