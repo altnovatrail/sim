@@ -7,8 +7,8 @@
 //   - I2, the reason code: each choice of a task or a lesson has one code of the closed list, a
 //     choice of nothing none, and the code is true to its meaning on the facts it names — a choice
 //     toward the goal on a skill not mastered of the area of the goal the input gives;
-//   - I3, the author's order: a skill with a rubric or without assessment comes after the skills of
-//     that kind it rests on are done;
+//   - I3, the author's order: a skill without assessment comes after the skills of that kind it
+//     rests on are done;
 //   - I4, a solved task again: a task, not a template, whose solution went to the device is not
 //     given as the next task.
 package invariant
@@ -243,7 +243,7 @@ func reasonCode(s run.Step) []string {
 		meaning = "the skill chosen on the map"
 		ok = in.MapSkill != "" && slices.Contains(ids, in.MapSkill)
 	case engine.ReasonAuthorOrder:
-		meaning = "a skill with a rubric or without assessment"
+		meaning = "a skill without assessment"
 		ok = slices.ContainsFunc(ids, func(id string) bool {
 			v, ok := viewOf(in, id)
 			return ok && v.skill.Assessability != learnermodel.AssessabilityVerdict
@@ -275,9 +275,8 @@ func inArea(in engine.Input, area, id string) bool {
 }
 
 // authorOrder gives the breach of I3 on a step: a choice by the author's order is on a skill whose
-// prerequisites with a rubric or without assessment are done — a lesson that teaches them passed, a
-// task on them closed by "Done" —, or cannot be done: no lesson suited to the learner teaches them
-// and no task of the pool is on them. The prerequisites are followed through skills with a verdict
+// prerequisites without assessment are done — a lesson that teaches them passed —, or cannot be
+// done: no lesson suited to the learner teaches them. The prerequisites are followed through skills with a verdict
 // too, and the choice's own skills — a lesson that teaches a skill with its prerequisite — wait for
 // nothing, as the engine reads them (lessons.go engine). Which comes next by the graph, without the
 // learner model, is the engine's rule.
@@ -287,36 +286,13 @@ func authorOrder(s run.Step) []string {
 		return nil
 	}
 	own := s.Skills()
-	primaries := func(t learnermodel.Task) []string {
-		out := slices.Clone(t.Primary)
-		for _, it := range t.Items {
-			out = append(out, it.Primary...)
-		}
-		return out
-	}
 	done := func(id string) bool {
-		if slices.ContainsFunc(in.Runs, func(r engine.Run) bool { return r.End == engine.RunPassed && slices.Contains(r.Skills, id) }) {
-			return true
-		}
-		for _, d := range in.RubricDone {
-			for _, m := range in.Modules {
-				for _, cand := range m.Pool {
-					if cand.Task.ID == d.Task && slices.Contains(primaries(cand.Task), id) {
-						return true
-					}
-				}
-			}
-		}
-		return false
+		return slices.ContainsFunc(in.Runs, func(r engine.Run) bool { return r.End == engine.RunPassed && slices.Contains(r.Skills, id) })
 	}
 	doable := func(id string) bool {
-		for _, m := range in.Modules {
-			if slices.ContainsFunc(m.Lessons, func(l engine.Lesson) bool { return slices.Contains(l.Skills, id) }) ||
-				slices.ContainsFunc(m.Pool, func(cand engine.Candidate) bool { return slices.Contains(primaries(cand.Task), id) }) {
-				return true
-			}
-		}
-		return false
+		return slices.ContainsFunc(in.Modules, func(m engine.Module) bool {
+			return slices.ContainsFunc(m.Lessons, func(l engine.Lesson) bool { return slices.Contains(l.Skills, id) })
+		})
 	}
 	var out []string
 	for _, id := range own {

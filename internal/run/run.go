@@ -1,8 +1,7 @@
 // Package run runs a virtual learner through learner-model and engine, as the platform runs a
 // learner through them: at each time its calendar gives, the bench builds the engine's input as
 // api would — the model's reading, the pool and the lessons the learner's age category suits, the
-// runs of lessons, the attempts closed by "Done", the last closed attempt and the summary of what
-// was handed out —, takes the engine's choice, has the learner answer by its truth, and gives the
+// runs of lessons, the last closed attempt and the summary of what was handed out —, takes the engine's choice, has the learner answer by its truth, and gives the
 // model the evidence. Within a lesson whose skills all have a verdict it calls the engine at the end
 // of each task link, as api will, and plays its answer: further through the lesson, or a task of
 // consolidation. It records each step, for the invariants and the measures.
@@ -22,12 +21,10 @@ import (
 )
 
 // Limit is when a learner's run ends: after Answers first answers of items with a verdict, when
-// Answers is above 0; after Days days of the calendar; and, when Rubrics, once every task with a
-// rubric the learner's age category suits is done.
+// Answers is above 0, and after Days days of the calendar.
 type Limit struct {
 	Answers int
 	Days    int
-	Rubrics bool
 }
 
 // Maths is the run of a learner in mathematics: as many answers of items with a verdict as a run
@@ -38,10 +35,6 @@ var Maths = Limit{Answers: 200, Days: 365}
 // Forgetting is the run of the populations of forgetting, by days of the calendar alone.
 var Forgetting = Limit{Days: 180}
 
-// Essays is the run of a learner of essays: until the tasks with a rubric it is suited run out,
-// within a bound of days.
-var Essays = Limit{Days: 60, Rubrics: true}
-
 // Step is one choice of the run and what came of it. Evidence, Instances and Results stand beside
 // Attempts, one for each. A lesson with a task of consolidation is several steps, in the order of
 // time: the lesson up to the consolidation, the consolidation — a choice of a task —, and the
@@ -50,8 +43,7 @@ type Step struct {
 	Input    engine.Input // the input as the engine got it; the choice is the same on it again
 	Choice   engine.Choice
 	Attempts []learner.Attempt // the attempts the choice gave: one for a task, a lesson's tasks
-	// Evidence is the evidence the model got of each attempt, as Append gave it back; nil for an
-	// attempt of a task with a rubric, which gives none.
+	// Evidence is the evidence the model got of each attempt, as Append gave it back.
 	Evidence []*learnermodel.Evidence
 	// Instances is the number of the instance of each attempt's template, chosen by the attempt's
 	// seed as the platform chooses it; -1 for a task that is no template.
@@ -59,8 +51,7 @@ type Step struct {
 	// Results are the results of each attempt on its primary skills, as the engine reads them in the
 	// last closed attempt (Last.Results).
 	Results [][]engine.SkillResult
-	// Obs is what the measures read of each attempt with a verdict: the model and the truth before
-	// and after it; nil for an attempt of a task with a rubric.
+	// Obs is what the measures read of each attempt: the model and the truth before and after it.
 	Obs  []*Obs
 	Pass *learner.Pass // the pass of a lesson, on the step that ends it, with all its attempts
 	// Pool is what the truth says of the pool at the choice, before the engine chose; nil on a step
@@ -123,7 +114,6 @@ type Run struct {
 	cal      *learner.Calendar
 	modules  []*pack.Module  // the modules of the engine: the learner's, by ID
 	suited   []engine.Module // their graphs, and the pool and the lessons the age category suits
-	rubrics  map[string]bool // the tasks with a rubric of the pools
 	graphs   learnermodel.Graphs
 	grade    learnermodel.Grade
 	limit    Limit
@@ -140,15 +130,14 @@ type Run struct {
 	watches []string
 	aimed   bool
 
-	state      learnermodel.State
-	runs       []engine.Run
-	runStarts  []int64 // when each run began, for a run left open
-	rubricDone []engine.RubricDone
-	last       engine.Last
-	hasLast    bool
-	corrected  bool // the adult has corrected the module level (C-)
-	issued     map[string]engine.SkillIssue
-	choices    map[string]int64
+	state     learnermodel.State
+	runs      []engine.Run
+	runStarts []int64 // when each run began, for a run left open
+	last      engine.Last
+	hasLast   bool
+	corrected bool // the adult has corrected the module level (C-)
+	issued    map[string]engine.SkillIssue
+	choices   map[string]int64
 
 	rec Record
 }
@@ -167,7 +156,7 @@ func New(l *learner.Learner, modules []*pack.Module, limit Limit) (*Run, error) 
 		return nil, fmt.Errorf("%w: a limit with no days, %+v, may never end", ErrRun, limit)
 	}
 	r := &Run{
-		l: l, cal: l.NewCalendar(), graphs: learnermodel.Graphs{}, limit: limit, rubrics: map[string]bool{}, choose: engine.Choose,
+		l: l, cal: l.NewCalendar(), graphs: learnermodel.Graphs{}, limit: limit, choose: engine.Choose,
 		issued: map[string]engine.SkillIssue{}, choices: map[string]int64{},
 		rec: Record{Unit: l.Unit, Learner: l, Ended: -1, MonthOver: -1},
 	}
@@ -175,11 +164,6 @@ func New(l *learner.Learner, modules []*pack.Module, limit Limit) (*Run, error) 
 	for _, m := range r.modules {
 		pool, lessons := m.ForAge(l.Age)
 		r.suited = append(r.suited, engine.Module{Graph: m.Graph, Pool: pool, Lessons: lessons, Areas: m.Areas})
-		for _, c := range pool {
-			if t, err := m.Task(c.Task.ID); err == nil && t.Rubric {
-				r.rubrics[c.Task.ID] = true
-			}
-		}
 		lm, err := l.Module(m.ID)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %w", ErrRun, err)
@@ -231,20 +215,7 @@ func (r *Run) Record() *Record {
 
 // Done tells whether the run has reached its limit.
 func (r *Run) Done() bool {
-	if r.ended || r.limit.Answers > 0 && r.rec.Answers >= r.limit.Answers {
-		return true
-	}
-	return r.limit.Rubrics && r.rubricsDone()
-}
-
-func (r *Run) rubricsDone() bool {
-	done := 0
-	for _, d := range r.rubricDone {
-		if r.rubrics[d.Task] {
-			done++
-		}
-	}
-	return done >= len(r.rubrics)
+	return r.ended || r.limit.Answers > 0 && r.rec.Answers >= r.limit.Answers
 }
 
 // abandonAfter is how long a run of a lesson left open stays open: then it ends "abandoned"
@@ -551,7 +522,7 @@ func (r *Run) input(at int64) (engine.Input, error) {
 		return engine.Input{}, err
 	}
 	return engine.Input{
-		Time: at, Readout: ro, Modules: r.suited, Runs: slices.Clone(r.runs), RubricDone: slices.Clone(r.rubricDone),
+		Time: at, Readout: ro, Modules: r.suited, Runs: slices.Clone(r.runs),
 		Last: r.last, HasLast: r.hasLast, Summary: r.summary(), Goal: r.goal,
 	}, nil
 }
@@ -596,11 +567,10 @@ func (r *Run) lesson(id string) (*pack.Module, *pack.Lesson, error) {
 	return nil, nil, fmt.Errorf("%w: the engine chose the lesson %s, which no module of the learner has", ErrRun, id)
 }
 
-// close records a closed attempt as api would: the evidence of a task with a verdict, appended to
-// the model's state; the attempt closed by "Done" of a task with a rubric; the solution sent to the
-// device when the attempt closed right or with the solution shown; the summary of each primary
-// skill, handed out at issued — the time of the choice of the task, or of its lesson, and never
-// back —; and the last closed attempt. seen tells whether the task's solution went to the device
+// close records a closed attempt as api would: the evidence of the task, appended to the model's
+// state; the solution sent to the device when the attempt closed right or with the solution shown;
+// the summary of each primary skill, handed out at issued — the time of the choice of the task, or
+// of its lesson, and never back —; and the last closed attempt. seen tells whether the task's solution went to the device
 // before the attempt, as the learner keeps it.
 func (r *Run) close(m *pack.Module, t *pack.Task, a learner.Attempt, code engine.ReasonCode, lesson string, issued int64, seen bool) (*learnermodel.Evidence, error) {
 	task := t.Candidate.Task
@@ -610,14 +580,8 @@ func (r *Run) close(m *pack.Module, t *pack.Task, a learner.Attempt, code engine
 		is.Skill, is.Issued, is.LastIssued, is.LastCode, is.LastResult, is.HasLast = res.Skill, true, max(is.LastIssued, issued), code, res, true
 		r.issued[res.Skill] = is
 	}
-	r.last = engine.Last{Task: task.ID, Left: a.Closure == learner.ClosedLeft, Lesson: lesson, InLesson: lesson != "", Results: results}
+	r.last = engine.Last{Task: task.ID, Lesson: lesson, InLesson: lesson != "", Results: results}
 	r.hasLast = true
-	if t.Rubric {
-		if a.Closure == learner.ClosedDone {
-			r.rubricDone = append(r.rubricDone, engine.RubricDone{Task: task.ID, At: a.End})
-		}
-		return nil, nil
-	}
 	e, err := r.evidence(m, t, a, seen)
 	if err != nil {
 		return nil, err

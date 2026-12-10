@@ -18,7 +18,6 @@ import (
 const (
 	olympiad = "novatrail/olympiad-math"
 	grade3   = "novatrail/grade-3-math"
-	essays   = "novatrail/english-essays"
 )
 
 func modules(t *testing.T, ids ...string) []*pack.Module {
@@ -51,9 +50,8 @@ func runOf(t *testing.T, population string, n int, limit Limit, mods []*pack.Mod
 	return rec
 }
 
-// The base population runs on each published package to the end of its limit: 200 answers of
-// items with a verdict in each of the maths, and in essays until the tasks with a rubric run out
-// or 60 days pass; and a learner of both maths runs on both.
+// The base population runs on each published package to the end of its limit, 200 answers of
+// items with a verdict; and a learner of both maths runs on both.
 func TestRunPublished(t *testing.T) {
 	for n := range 5 {
 		for _, id := range []string{olympiad, grade3} {
@@ -61,25 +59,6 @@ func TestRunPublished(t *testing.T) {
 			if rec.Answers < 200 || rec.Days > 365 || len(rec.Steps) == 0 {
 				t.Errorf("%s in %s: %d answers in %d days", rec.Unit, id, rec.Answers, rec.Days)
 			}
-		}
-		rec := runOf(t, "E-base", n, Essays, modules(t, essays))
-		done := map[string]bool{}
-		for _, s := range rec.Steps {
-			for _, a := range s.Attempts {
-				if a.Closure == learner.ClosedDone {
-					done[a.Task] = true
-				}
-			}
-		}
-		pool, _ := modules(t, essays)[0].ForAge(rec.Learner.Age)
-		rubrics := 0
-		for _, c := range pool {
-			if t2, _ := modules(t, essays)[0].Task(c.Task.ID); t2.Rubric {
-				rubrics++
-			}
-		}
-		if len(done) != rubrics && rec.Days <= 60 {
-			t.Errorf("%s: %d of %d tasks with a rubric done in %d days", rec.Unit, len(done), rubrics, rec.Days)
 		}
 		both := runOf(t, "A-linked", n, Maths, modules(t, olympiad, grade3))
 		if both.Answers < 200 {
@@ -171,10 +150,10 @@ func TestRunInput(t *testing.T) {
 			solutions[a.Task] = a.End
 		}
 	}
-	e := runOf(t, "E-base", 0, Essays, modules(t, essays))
-	pool, lessons := modules(t, essays)[0].ForAge(e.Learner.Age)
+	e := runOf(t, "G0", 0, Maths, modules(t, olympiad))
+	pool, lessons := modules(t, olympiad)[0].ForAge(e.Learner.Age)
 	if in := e.Steps[0].Input; len(in.Modules) != 1 || len(in.Modules[0].Pool) != len(pool) || len(in.Modules[0].Lessons) != len(lessons) {
-		t.Errorf("essays: the engine gets %d tasks and %d lessons, api would give %d and %d",
+		t.Errorf("olympiad maths: the engine gets %d tasks and %d lessons, api would give %d and %d",
 			len(in.Modules[0].Pool), len(in.Modules[0].Lessons), len(pool), len(lessons))
 	}
 	for _, s := range e.Steps {
@@ -182,14 +161,10 @@ func TestRunInput(t *testing.T) {
 			t.Fatalf("a lesson chosen and %+v passed", s.Pass)
 		}
 		for i, a := range s.Attempts {
-			if (a.Closure == learner.ClosedDone) != (s.Evidence[i] == nil) {
-				t.Fatalf("%s closed %v with evidence %v", a.Task, a.Closure, s.Evidence[i])
+			if s.Evidence[i] == nil {
+				t.Fatalf("%s closed %v with no evidence", a.Task, a.Closure)
 			}
 		}
-	}
-	last := e.Steps[len(e.Steps)-1]
-	if in := last.Input; len(in.Runs) == 0 || in.Runs[0].End != engine.RunPassed || len(in.RubricDone) == 0 && rubricsIn(e) > 0 {
-		t.Errorf("essays: runs %v, done %v", in.Runs, in.RubricDone)
 	}
 }
 
@@ -197,18 +172,6 @@ func moduleChoices(s engine.Summary) int64 {
 	var n int64
 	for _, m := range s.Modules {
 		n += m.Choices
-	}
-	return n
-}
-
-func rubricsIn(rec *Record) int {
-	n := 0
-	for _, s := range rec.Steps[:len(rec.Steps)-1] {
-		for _, a := range s.Attempts {
-			if a.Closure == learner.ClosedDone {
-				n++
-			}
-		}
 	}
 	return n
 }
@@ -377,9 +340,8 @@ func TestRunUnreadable(t *testing.T) {
 }
 
 // L-abandon: a pass left at a link is an open run, which a later pass of the lesson goes on with,
-// and which ends abandoned 30 days after it began; E-leave: a task with a rubric left is the last
-// attempt left, and not done.
-func TestRunAbandonAndLeave(t *testing.T) {
+// and which ends abandoned 30 days after it began.
+func TestRunAbandon(t *testing.T) {
 	mods := modules(t, olympiad)
 	a := learner.Base()
 	a.AbandonChance = 0.5
@@ -420,43 +382,6 @@ func TestRunAbandonAndLeave(t *testing.T) {
 	}
 	if opened == 0 {
 		t.Error("no run left open")
-	}
-	ma := modules(t, essays)
-	lv := learner.Base()
-	lv.LeaveChance = 1
-	l, err := learner.New(seed.Working, "E-leave", 0, ma, lv)
-	if err != nil {
-		t.Fatal(err)
-	}
-	r, err := New(l, ma, Essays)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rec, err := r.All()
-	if err != nil {
-		t.Fatal(err)
-	}
-	left := 0
-	for k, s := range rec.Steps {
-		for _, at := range s.Attempts {
-			if at.Closure == learner.ClosedLeft {
-				left++
-				if k+1 < len(rec.Steps) && !rec.Steps[k+1].Input.Last.Left && rec.Steps[k+1].Input.Last.Task == at.Task {
-					t.Fatalf("%s left, and the next input does not say so", at.Task)
-				}
-			}
-		}
-		for _, d := range s.Input.RubricDone {
-			if d.Task == "" {
-				t.Fatal("a task done with no ID")
-			}
-		}
-	}
-	if left == 0 {
-		t.Error("no task with a rubric left")
-	}
-	if len(rec.Steps) > 0 && len(rec.Steps[len(rec.Steps)-1].Input.RubricDone) != 0 {
-		t.Error("a task left counts as done")
 	}
 	t.Logf("%d steps with a run left open, %d readings of a run abandoned", opened, abandoned)
 }

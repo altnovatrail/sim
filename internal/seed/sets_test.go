@@ -61,14 +61,14 @@ func TestSetsApart(t *testing.T) {
 	type place struct{ unit, purpose string }
 	var places []place
 	purposes := []string{Params, Calendar, Answers, Retries, Attempts, Attempt, Choice}
-	for _, population := range []string{"G0", "G2-half", "S-adult", "F-model", "W-shock", "A-linked", "L-explain", "E-base"} {
+	for _, population := range []string{"G0", "G2-half", "S-adult", "F-model", "W-shock", "A-linked", "L-explain"} {
 		for n := range 300 {
 			for _, p := range purposes {
 				places = append(places, place{Learner(population, n), p})
 			}
 		}
 	}
-	for _, module := range []string{"novatrail/olympiad-math", "novatrail/grade-3-math", "novatrail/english-essays"} {
+	for _, module := range []string{"novatrail/olympiad-math", "novatrail/grade-3-math"} {
 		for n := range 30 {
 			places = append(places, place{Task(module, "task-"+strconv.Itoa(n)), Miss})
 		}

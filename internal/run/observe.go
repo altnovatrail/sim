@@ -105,9 +105,6 @@ func (r *Run) skillsOf(ro learnermodel.Readout, m *pack.Module, at int64) ([]Ski
 // with and without retention, and the skills of its module. seen tells whether the task's solution
 // went to the device before; read, when given, is what the model read at that time already.
 func (r *Run) observeBefore(m *pack.Module, t *pack.Task, at int64, seen bool, read *learnermodel.Readout) (*Obs, error) {
-	if t.Rubric {
-		return nil, nil
-	}
 	var ro learnermodel.Readout
 	var err error
 	if read != nil {

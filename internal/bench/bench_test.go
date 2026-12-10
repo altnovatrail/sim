@@ -309,7 +309,7 @@ func TestPackages(t *testing.T) {
 	}
 	pin := pins[slices.IndexFunc(pins, func(p published.Package) bool { return p.Module == "novatrail/grade-3-math" })]
 	taken := []Package{{Package: pin, Module: pub[pin.Module]}}
-	c := Config{Populations: []string{"G0", "E-base"}, Learners: 3, Set: seed.Working, Packages: taken}
+	c := Config{Populations: []string{"G0", "S-adult"}, Learners: 3, Set: seed.Working, Packages: taken}
 	got := runTo(t, c)
 	if !slices.Equal(got.Header.Packages, []published.Package{pin}) {
 		t.Errorf("the header names the packages %v", got.Header.Packages)

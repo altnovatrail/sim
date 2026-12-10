@@ -12,13 +12,12 @@ import (
 )
 
 // The time a learner spends, in seconds, on an item of a sheet, as in standalone, on a line of a
-// workbook, on an essay, and on a link of a lesson that is no task — an explanation or a worked
-// example —, an assumption of the bench. Answers after a rung take no time of their own: the next
+// workbook, and on a link of a lesson that is no task — an explanation or a worked example —, an
+// assumption of the bench. Answers after a rung take no time of their own: the next
 // task comes at the time the attempt's items would.
 const (
 	SheetItemSeconds    = 120
 	WorkbookLineSeconds = 60
-	EssaySeconds        = 900
 	LinkSeconds         = 120
 )
 
@@ -28,8 +27,6 @@ type Closure int
 const (
 	ClosedRight         Closure = iota + 1 // every item right, at the first answer or after a rung
 	ClosedSolutionShown                    // the fourth wrong answer: the solution is shown
-	ClosedDone                             // a task with a rubric, sent once and done
-	ClosedLeft                             // a task with a rubric, left for another (E-leave)
 )
 
 // ItemResult is how one item of an attempt went.
@@ -60,15 +57,14 @@ type Attempt struct {
 
 const rungs = 3
 
-// ErrNoAnswer is a task with no rubric and no cell to answer.
+// ErrNoAnswer is a task with no cell to answer.
 var ErrNoAnswer = errors.New("learner: the task has nothing to answer")
 
 // Answer has the learner answer a task given at a time: the first answers of the items, one
 // fraction of the place answers each in the items' order, then, after a wrong answer, again on
 // each rung of the ladder, one fraction of the place retries for each item not yet right; with the
 // fourth wrong answer the solution is shown — to a child by the adult's act, as by default, to a
-// learner of the category adult by its own button. A task with a rubric is written, sent once and
-// done. The attempt's seed is the next integer of the place attempt. Then the stability of each
+// learner of the category adult by its own button. The attempt's seed is the next integer of the place attempt. Then the stability of each
 // primary skill of the items moves once, by the share of its first verdicts that were right, and
 // its last practice becomes the attempt's start.
 func (l *Learner) Answer(t *pack.Task, at int64) (Attempt, error) {
@@ -76,14 +72,13 @@ func (l *Learner) Answer(t *pack.Task, at int64) (Attempt, error) {
 	if _, err := l.Module(moduleOf(task.ID, "task")); err != nil {
 		return Attempt{}, err
 	}
-	if !t.Rubric && !slices.ContainsFunc(task.Items, func(it learnermodel.TaskItem) bool { return len(it.Slots) > 0 }) {
+	if !slices.ContainsFunc(task.Items, func(it learnermodel.TaskItem) bool { return len(it.Slots) > 0 }) {
 		return Attempt{}, fmt.Errorf("%w: %s", ErrNoAnswer, task.ID)
 	}
 	a := Attempt{Task: task.ID, Start: at, Seed: l.seeds.Integer()}
 	if l.a.TechniqueChance > 0 {
-		// Drawn on every attempt, so that the k-th attempt meets the same numbers; a task with a rubric
-		// takes no technique.
-		a.Technique = l.attempts.Fraction() < l.a.TechniqueChance && !t.Rubric
+		// Drawn on every attempt, so that the k-th attempt meets the same numbers.
+		a.Technique = l.attempts.Fraction() < l.a.TechniqueChance
 		a.LeadingQuestion = a.Technique && t.Leading
 	}
 	lift := 0.0
@@ -95,16 +90,9 @@ func (l *Learner) Answer(t *pack.Task, at int64) (Attempt, error) {
 	if l.a.AttemptShock != 0 {
 		lift += float64(l.a.AttemptShock * l.attempts.Normal())
 	}
-	holdsError := l.a.ErrorChance > 0 && l.attempts.Fraction() < l.a.ErrorChance && !t.Rubric
+	holdsError := l.a.ErrorChance > 0 && l.attempts.Fraction() < l.a.ErrorChance
 	solvedAt, seen := l.solved[task.ID]
 	repeat := l.a.RepeatChance > 0 && seen && !task.Template && at-solvedAt <= int64(l.a.RepeatDays)*secondsPerDay
-	if t.Rubric {
-		a.End, a.Closure = at+EssaySeconds, ClosedDone
-		if l.a.LeaveChance > 0 && l.attempts.Fraction() < l.a.LeaveChance {
-			a.Closure = ClosedLeft
-		}
-		return a, nil
-	}
 	for i, it := range task.Items {
 		if len(it.Slots) == 0 {
 			continue

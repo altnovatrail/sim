@@ -115,28 +115,20 @@ func TestE3(t *testing.T) {
 	}
 }
 
-// E4 and E5 on hand-built steps: the skills within reach given, the tasks with a rubric written,
-// each once, and a task closed by "Done" given again, as a task or in a lesson.
-func TestE4E5(t *testing.T) {
+// E4 on hand-built steps: the skills within reach given.
+func TestE4(t *testing.T) {
 	pool := &run.Pool{Given: true, Reachable: []string{"a", "b"}}
-	written := taskStep(0, "e", false, nil)
-	written.Attempts = []learner.Attempt{{Task: "m/task/e", Closure: learner.ClosedDone}}
-	again := taskStep(0, "e", false, nil)
-	again.Input.RubricDone = []engine.RubricDone{{Task: "m/task/e"}}
-	again.Attempts = []learner.Attempt{{Task: "m/task/e", Closure: learner.ClosedDone}}
-	lesson := run.Step{Input: engine.Input{RubricDone: again.Input.RubricDone}, Choice: engine.Choice{Kind: engine.ChoiceLesson, ID: "m/lesson/x"},
-		Attempts: []learner.Attempt{{Task: "m/task/e", Closure: learner.ClosedLeft}}}
-	s := Engine(&run.Record{Steps: []run.Step{taskStep(0, "a", false, pool), written, again, lesson}})
-	if s["E4.reach"] != 2 || s["E4.given"] != 1 || s["E5.written"] != 1 || s["E5.again"] != 2 {
-		t.Errorf("E4 %v of %v, E5 %v written and %v again", s["E4.given"], s["E4.reach"], s["E5.written"], s["E5.again"])
+	s := Engine(&run.Record{Steps: []run.Step{taskStep(0, "a", false, pool)}})
+	if s["E4.reach"] != 2 || s["E4.given"] != 1 {
+		t.Errorf("E4 %v of %v", s["E4.given"], s["E4.reach"])
 	}
 	if s["E4.skills"] != 0 || s["E3.end.n"] != 0 {
 		t.Error("a run with no learner reads the truth at its end")
 	}
 }
 
-// The measures of the engine read off real runs: G0 on school maths, F-model on olympiad maths,
-// E-base. Each is a subtest, its learners in processes of their own where the build starts them
+// The measures of the engine read off real runs: G0 on school maths, F-model on olympiad maths.
+// Each is a subtest, its learners in processes of their own where the build starts them
 // (engineSumsOn).
 func TestEngineOnRuns(t *testing.T) {
 	for _, c := range []struct {
@@ -147,7 +139,6 @@ func TestEngineOnRuns(t *testing.T) {
 		{"G0", 1, 12, []string{"E1.corridor", "E1.ceiling", "E2.nothing", "E3.end", "E4.given", "E4.mastered"}},
 		// F-model repeats on olympiad maths, its 19 skills, enough to read every resample.
 		{"F-model", 0, 24, []string{"E3.retention", "E3.late", "E3.week1"}},
-		{"E-base", 0, 12, []string{"E5.written", "E5.again", "E4.given"}},
 	} {
 		t.Run(c.population, func(t *testing.T) {
 			sums, graph := engineSumsOn(t, c.population, c.graph, c.n)
@@ -162,9 +153,6 @@ func TestEngineOnRuns(t *testing.T) {
 				if ceiling.Value <= 0 || ceiling.Value > 1 || corridor.Value > 1 {
 					t.Errorf("E1: corridor %v, ceiling %v", corridor.Value, ceiling.Value)
 				}
-			}
-			if c.population == "E-base" && value(t, vs, "E5.written").Value <= 0 {
-				t.Error("E-base writes no task with a rubric")
 			}
 		})
 	}

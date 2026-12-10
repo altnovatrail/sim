@@ -83,8 +83,7 @@ func TestGoals(t *testing.T) {
 }
 
 // On the published packages the area is numbers, every skill's fallback, on both maths and on each
-// alone; on the synthetic sheet and workbook it is numbers, which both hold, and on the essays
-// language.
+// alone; on the synthetic sheet and workbook it is numbers, which both hold.
 func TestGoalAreas(t *testing.T) {
 	pub, err := published.Modules()
 	if err != nil {
@@ -103,7 +102,6 @@ func TestGoalAreas(t *testing.T) {
 		{"olympiad", modulesOf(t, pub, Olympiad), "numbers"},
 		{"school", modulesOf(t, pub, Grade3), "numbers"},
 		{"synthetic", modulesOf(t, syn, synthetic.Sheet, synthetic.Workbook), "numbers"},
-		{"essays", modulesOf(t, syn, synthetic.Essays), "language"},
 	}
 	for _, c := range cases {
 		area, ok := AreaOf(c.mods)

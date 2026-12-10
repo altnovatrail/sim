@@ -30,9 +30,8 @@ var files embed.FS
 // versions are the modules of the first slice, by full ID, and the version of each the bench reads.
 // They are a pin, as the release is: unexported, so nothing outside changes them.
 var versions = map[formatv0.ModuleID]formatv0.ModuleVersion{
-	"novatrail/olympiad-math":  "0.3.0",
-	"novatrail/english-essays": "0.2.0",
-	"novatrail/grade-3-math":   "0.3.0",
+	"novatrail/olympiad-math": "0.3.0",
+	"novatrail/grade-3-math":  "0.3.0",
 }
 
 // read reads the pinned packages once: the bytes are fixed, and so is what they give.

@@ -16,11 +16,6 @@
     "index": "sha256:cebf23cf94456ef313ca00c97ca05db7fccb2575780f8dfd899623ea60aaec6a",
     "packages": [
       {
-        "module": "novatrail/english-essays",
-        "version": "0.2.0",
-        "digest": "sha256:85681ea48800f4ef0fc0e808f9ef087cc2fe63e011e1ec3fb1049026c05ae2c9"
-      },
-      {
         "module": "novatrail/grade-3-math",
         "version": "0.3.0",
         "digest": "sha256:dd2c6eb21511deadb9dce0d8fc5d8b6c29d92426d5a9807e361fc05cf3d8dac6"
@@ -493,34 +488,6 @@
       },
       {
         "cell": "A-linked/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E2.nothing",
-        "read": true,
-        "value": 0,
-        "half": 0
-      },
-      {
-        "cell": "E-base/novatrail/english-essays",
-        "number": "E5.written",
-        "read": true,
-        "value": 4.256,
-        "half": 0.052000000000000046
-      },
-      {
-        "cell": "E-base/novatrail/english-essays",
-        "number": "E5.again",
-        "read": true,
-        "value": 0,
-        "half": 0
-      },
-      {
-        "cell": "E-base/novatrail/english-essays",
-        "number": "E2.stuck",
-        "read": true,
-        "value": 0,
-        "half": 0
-      },
-      {
-        "cell": "E-base/novatrail/english-essays",
         "number": "E2.nothing",
         "read": true,
         "value": 0,

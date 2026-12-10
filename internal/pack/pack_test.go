@@ -23,11 +23,11 @@ const mod = "example/synthetic"
 
 func ptr[T any](v T) *T { return &v }
 
-// view gives a canonical view of a small synthetic module: two bands, skills with a verdict, with
-// a rubric and retired, a prerequisite from the module and an anchor skill; a task on a sheet with
+// view gives a canonical view of a small synthetic module: two bands, skills with a verdict, without
+// assessment and retired, a prerequisite from the module and an anchor skill; a task on a sheet with
 // a trap, a leading question and items of their own skills, one checked as a time, a task on a
 // workbook with a choice whose options stand in the check and a predicate, a choice whose options
-// stand beside the check, a task with a rubric, a template with three instances, and lessons; the
+// stand beside the check, a template with three instances, and lessons; the
 // areas of the skills, one also named on its skill, and a reading list, which the bench does not
 // read. Synthetic, as every example in NovaTrail is.
 func view() *formatv0.CanonicalView {
@@ -43,7 +43,7 @@ func view() *formatv0.CanonicalView {
 			Skills: map[formatv0.SkillID]formatv0.Skill{
 				"a": {Assessability: formatv0.SkillAssessabilityVerdict, Teaches: []formatv0.SharedTaxonomy{"core.x"}},
 				"b": {Assessability: formatv0.SkillAssessabilityVerdict, Prerequisites: []string{"a", "core.y"}},
-				"r": {Assessability: formatv0.SkillAssessabilityRubric, Area: ptr(formatv0.AreaLanguage)},
+				"r": {Assessability: formatv0.SkillAssessabilityNone, Area: ptr(formatv0.AreaLanguage)},
 			},
 			RetiredSkills: map[formatv0.SkillID]formatv0.RetiredSkill{"old": {ReplacedBy: []formatv0.SkillID{"a"}}},
 		},
@@ -72,10 +72,6 @@ func view() *formatv0.CanonicalView {
 			"t-beside": {
 				ID: "t-beside", Canvas: sheet, Band: "low", Difficulty: 2, Skills: formatv0.Skills{Primary: []formatv0.SkillID{"a"}},
 				Items: []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{{Options: []formatv0.Text{"yes", "no"}, Check: formatv0.Check{Kind: formatv0.CheckKindChoice}}}}},
-			},
-			"t-rubric": {
-				ID: "t-rubric", Canvas: sheet, Band: "low", Difficulty: 3, Skills: formatv0.Skills{Primary: []formatv0.SkillID{"r"}},
-				Items: []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{{Check: formatv0.Check{Kind: formatv0.CheckKindRubric}}}}},
 			},
 			"t-template": {
 				ID: "t-template", Canvas: sheet, Band: "high", Difficulty: 4, Skills: formatv0.Skills{Primary: []formatv0.SkillID{"a"}},
@@ -108,6 +104,9 @@ func TestTranslate(t *testing.T) {
 	}
 	if want := []string{mod + "/skill/a@1", mod + "/skill/b@2", mod + "/skill/r@1"}; !slices.Equal(ids, want) {
 		t.Errorf("skills %v, want %v", ids, want)
+	}
+	if a, r := m.Graph.Skills[0].Assessability, m.Graph.Skills[2].Assessability; a != learnermodel.AssessabilityVerdict || r != learnermodel.AssessabilityNone {
+		t.Errorf("the assessability of a is %v and of r %v", a, r)
 	}
 	if b := m.Graph.Skills[1]; !slices.Equal(b.Prerequisites, []string{"core.y", mod + "/skill/a"}) {
 		t.Errorf("the prerequisites of b are %v: the module's by full ID, the anchor as it is", b.Prerequisites)
@@ -150,11 +149,7 @@ func TestTranslate(t *testing.T) {
 	if s := beside.Candidate.Task.Items[0].Slots[0]; s.Options != 2 || !s.HasOptions {
 		t.Errorf("t-beside: a choice whose options stand beside the check has %d options", s.Options)
 	}
-	rubric, _ := m.Task(mod + "/task/t-rubric")
-	if !rubric.Rubric || len(rubric.Candidate.Task.Items[0].Slots) != 0 {
-		t.Errorf("t-rubric: rubric %v, slots %v", rubric.Rubric, rubric.Candidate.Task.Items[0].Slots)
-	}
-	if beside.Leading || rubric.Leading {
+	if beside.Leading {
 		t.Error("a task with no leading question has one")
 	}
 
@@ -176,11 +171,11 @@ func TestTranslate(t *testing.T) {
 		t.Errorf("lessons %+v", m.Lessons)
 	}
 	pool, lessons := m.ForAge("adult")
-	if len(pool) != 4 || len(lessons) != 1 || lessons[0].ID != mod+"/lesson/l-adult" {
+	if len(pool) != 3 || len(lessons) != 1 || lessons[0].ID != mod+"/lesson/l-adult" {
 		t.Errorf("an adult gets %d tasks and %v", len(pool), lessons)
 	}
 	pool, lessons = m.ForAge("under_13")
-	if len(pool) != 5 || len(lessons) != 1 || lessons[0].ID != mod+"/lesson/l-child" {
+	if len(pool) != 4 || len(lessons) != 1 || lessons[0].ID != mod+"/lesson/l-child" {
 		t.Errorf("a child gets %d tasks and %v", len(pool), lessons)
 	}
 }
@@ -217,11 +212,6 @@ func TestTranslateRefuses(t *testing.T) {
 			task := cv.Tasks["t-beside"]
 			task.Items[0].AnswerSlots[0].Check.Kind = "spoken"
 			cv.Tasks["t-beside"] = task
-		},
-		"a rubric beside a verdict": func(cv *formatv0.CanonicalView) {
-			task := cv.Tasks["t-rubric"]
-			task.Items[0].AnswerSlots = append(task.Items[0].AnswerSlots, formatv0.AnswerSlot{Check: formatv0.Check{Kind: formatv0.CheckKindNumber}})
-			cv.Tasks["t-rubric"] = task
 		},
 		"a template with no instance": func(cv *formatv0.CanonicalView) { cv.Instances = nil },
 		"a skill with no area":        func(cv *formatv0.CanonicalView) { delete(cv.SkillAreas, "b") },

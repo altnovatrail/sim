@@ -211,19 +211,6 @@ func TestCeiling(t *testing.T) {
 	if reviews == 0 {
 		t.Error("the ceiling gives no repetition to learners who forget")
 	}
-	// Essays: the pool gives tasks of a choice, and the ceiling gives them; it never fails.
-	mods := modules(t, essays)
-	l, err := learner.New(seed.Working, "E-base", 0, mods, learner.Base())
-	if err != nil {
-		t.Fatal(err)
-	}
-	r, err := New(l, mods, Essays)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := r.Use(Ceiling).All(); err != nil {
-		t.Error(err)
-	}
 }
 
 // forgetting gives the assumptions of F-model: a calendar of sessions three days a week with one

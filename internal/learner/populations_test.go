@@ -551,8 +551,8 @@ func TestReference(t *testing.T) {
 	}
 }
 
-// L-abandon, L-explain and E-leave.
-func TestLessonsAndEssays(t *testing.T) {
+// L-abandon and L-explain.
+func TestLessons(t *testing.T) {
 	m := module(t, olympiad)
 	a := Base()
 	a.AbandonChance = 1
@@ -619,18 +619,6 @@ func TestLessonsAndEssays(t *testing.T) {
 	if y.skills[id].Offset != before {
 		t.Errorf("a lesson of tasks alone taught by %v", y.skills[id].Offset-before)
 	}
-	lv := Base()
-	lv.LeaveChance = 1
-	w := learnerWith(t, "E-leave", 0, lv, essays)
-	for _, tk := range tasks(t, essays) {
-		at, err := w.Answer(tk, Start)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if tk.Rubric != (at.Closure == ClosedLeft) {
-			t.Fatalf("%s: rubric %v, closed %v", tk.Candidate.Task.ID, tk.Rubric, at.Closure)
-		}
-	}
 }
 
 // D-: under a fixed grade the model starts by it, while the truth's level is shifted by the truth's
@@ -642,7 +630,7 @@ func TestFixedGrade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sheet, essays := ms[synthetic.Sheet], ms[synthetic.Essays]
+	sheet, none := ms[synthetic.Sheet], gradeless(t)
 	fixed := func(grade, truth int32) Assumptions {
 		a := Base()
 		a.Grade, a.TruthGrade = grade, truth
@@ -679,7 +667,7 @@ func TestFixedGrade(t *testing.T) {
 	for _, c := range []struct {
 		a  Assumptions
 		on *pack.Module
-	}{{fixed(7, 0), sheet}, {fixed(0, 7), sheet}, {fixed(3, 0), essays}, {fixed(0, 3), essays}} {
+	}{{fixed(7, 0), sheet}, {fixed(0, 7), sheet}, {fixed(3, 0), none}, {fixed(0, 3), none}} {
 		if _, err := New(seed.Working, "X", 0, []*pack.Module{c.on}, c.a); !errors.Is(err, ErrAssumptions) {
 			t.Errorf("grade %d, the truth's %d on %s: %v", c.a.Grade, c.a.TruthGrade, c.on.ID, err)
 		}

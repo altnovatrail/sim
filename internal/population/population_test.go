@@ -220,8 +220,6 @@ func TestOwn(t *testing.T) {
 		{"A-fading", []string{"TeacherFades"}, anchored, run.Maths},
 		{"L-abandon", []string{"AbandonChance"}, olympiad, run.Maths},
 		{"L-explain", []string{"ExplainLift"}, olympiad, run.Maths},
-		{"E-base", nil, essays, run.Essays},
-		{"E-leave", []string{"LeaveChance"}, essays, run.Essays},
 	}
 	if len(Own) != len(want) {
 		t.Fatalf("%d own populations, want %d", len(Own), len(want))

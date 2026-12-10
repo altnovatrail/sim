@@ -85,22 +85,8 @@ func TestAnswerClosure(t *testing.T) {
 	}
 }
 
-// A task with a rubric is written, sent once and done, in fifteen minutes, with no verdict; a line
-// of a workbook takes a minute.
-func TestAnswerRubricAndWorkbook(t *testing.T) {
-	l := learnerOf(t, "E-base", 1, essays)
-	for _, tk := range tasks(t, essays) {
-		if !tk.Rubric {
-			continue
-		}
-		a, err := l.Answer(tk, Start)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if a.Closure != ClosedDone || len(a.Items) != 0 || a.End != Start+EssaySeconds {
-			t.Fatalf("a task with a rubric: %+v", a)
-		}
-	}
+// A line of a workbook takes a minute.
+func TestAnswerWorkbook(t *testing.T) {
 	w := learnerOf(t, "G0", 1, grade3)
 	tk := tasks(t, grade3)[0]
 	a, err := w.Answer(tk, Start)
@@ -229,18 +215,13 @@ func TestPassLesson(t *testing.T) {
 	}
 }
 
-// What Answer refuses before it draws anything: a task of a module the learner does not learn, a
-// rubric one too, and a task with nothing to answer; the attempt seeds stay where they were.
+// What Answer refuses before it draws anything: a task of a module the learner does not learn, and
+// a task with nothing to answer; the attempt seeds stay where they were.
 func TestAnswerRefuses(t *testing.T) {
 	l := learnerOf(t, "G0", 1, olympiad)
 	seeds, _ := seed.Working.Place(l.Unit, seed.Attempt)
-	for _, tk := range tasks(t, essays) {
-		if tk.Rubric {
-			if _, err := l.Answer(tk, Start); err == nil {
-				t.Error("a rubric task of a module the learner does not learn: no error")
-			}
-			break
-		}
+	if _, err := l.Answer(tasks(t, grade3)[0], Start); err == nil {
+		t.Error("a task of a module the learner does not learn: no error")
 	}
 	empty := *task(t, olympiad, "enum-34-d1-1")
 	empty.Candidate.Task.Items = []learnermodel.TaskItem{{Place: 1}}
