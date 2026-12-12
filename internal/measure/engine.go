@@ -19,16 +19,15 @@ const (
 )
 
 // weeks are the weeks E3 reads the share of repetitions in: those of the longest limit.
-var weeks = (max(run.Maths.Days, run.Forgetting.Days, run.Essays.Days) + 6) / 7
+var weeks = (max(run.Maths.Days, run.Forgetting.Days) + 6) / 7
 
-// Engine gives the sums of one learner's run for the measures of the engine, E1–E5.
+// Engine gives the sums of one learner's run for the measures of the engine, E1–E4.
 func Engine(rec *run.Record) Sums {
 	s := Sums{"learners": 1}
 	e1(s, rec)
 	e2(s, rec)
 	e3(s, rec)
 	e4(s, rec)
-	e5(s, rec)
 	return s
 }
 
@@ -235,23 +234,6 @@ func e4(s Sums, rec *run.Record) {
 	}
 }
 
-// e5: the tasks with a rubric the learner wrote by the end of the run, each once, and the times it
-// was given a task it had closed by "Done" — as a task or in a lesson.
-func e5(s Sums, rec *run.Record) {
-	written := map[string]bool{}
-	for _, st := range rec.Steps {
-		for _, a := range st.Attempts {
-			if slices.ContainsFunc(st.Input.RubricDone, func(d engine.RubricDone) bool { return d.Task == a.Task }) {
-				s.add("E5.again", 1)
-			}
-			if a.Closure == learner.ClosedDone && !written[a.Task] {
-				written[a.Task] = true
-				s.add("E5.written", 1)
-			}
-		}
-	}
-}
-
 // EngineNumbers are the numbers of the measures of the engine a cell is read for.
 func EngineNumbers() []Number {
 	out := []Number{
@@ -271,7 +253,5 @@ func EngineNumbers() []Number {
 	return append(out,
 		Number{"E4.given", ratio("E4.given", "E4.reach")},
 		Number{"E4.mastered", ratio("E4.mastered", "E4.skills")},
-		Number{"E5.written", ratio("E5.written", "learners")},
-		Number{"E5.again", ratio("E5.again", "learners")},
 	)
 }

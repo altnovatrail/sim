@@ -49,7 +49,7 @@ func TestRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.Header.Set != seed.Working || f.Header.Rule != "engine" || f.Header.Libraries[Libraries[0]] != "v0.1.23" || f.Header.Libraries[Libraries[1]] != "v0.1.25-0.20261204225558-8b08ae658429" {
+	if f.Header.Set != seed.Working || f.Header.Rule != "engine" || f.Header.Libraries[Libraries[0]] != "v0.1.24" || f.Header.Libraries[Libraries[1]] != "v0.1.27-0.20261212053930-9708931b551a" {
 		t.Errorf("the header %+v", f.Header)
 	}
 	var cells []string
@@ -309,7 +309,7 @@ func TestPackages(t *testing.T) {
 	}
 	pin := pins[slices.IndexFunc(pins, func(p published.Package) bool { return p.Module == "novatrail/grade-3-math" })]
 	taken := []Package{{Package: pin, Module: pub[pin.Module]}}
-	c := Config{Populations: []string{"G0", "E-base"}, Learners: 3, Set: seed.Working, Packages: taken}
+	c := Config{Populations: []string{"G0", "S-adult"}, Learners: 3, Set: seed.Working, Packages: taken}
 	got := runTo(t, c)
 	if !slices.Equal(got.Header.Packages, []published.Package{pin}) {
 		t.Errorf("the header names the packages %v", got.Header.Packages)

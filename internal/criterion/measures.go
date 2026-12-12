@@ -15,7 +15,6 @@ const (
 	plain     direction = iota // less is better as it is
 	absolute                   // a number with a sign goes by its modulus
 	shortfall                  // a share where more is better goes by its shortfall from one
-	more                       // a count where more is better goes with its sign turned
 )
 
 // def is a number of a criterion: its direction, the author's tolerance of "no worse", and whether
@@ -60,8 +59,6 @@ var defs = map[string]def{
 	"E3.end":          {shortfall, 0.01, true},
 	"E4.given":        {shortfall, 0.01, true},
 	"E4.mastered":     {shortfall, 0.01, true},
-	"E5.written":      {more, 1, true},
-	"E5.again":        {plain, 1, true},
 }
 
 // resolution is the bench's resolution of "no worse": 4.3 standard errors of the paired difference.
@@ -80,8 +77,6 @@ func directed(names []string) []measure.Number {
 				v = math.Abs(v)
 			case shortfall:
 				v = 1 - v
-			case more:
-				v = -v
 			}
 			return v, ok
 		}})
@@ -156,7 +151,6 @@ var (
 		{[]string{"M3.lag"}, []string{"G2", "G2-half", "G2-fading"}},
 		{[]string{"M3.settle", "M3.unsettled"}, []string{"G3", "G3-drop", "F-break"}},
 		{[]string{"E3.late", "E3.retention", "E3.end"}, []string{"F-"}},
-		{[]string{"E5.written", "E5.again"}, []string{"E-"}},
 		{[]string{"M9.hasFalse", "M9.notFalse"}, []string{"A-"}},
 	}
 )

@@ -178,12 +178,11 @@ func TestFurther(t *testing.T) {
 	if lessons == 0 {
 		t.Fatal("no lesson chosen")
 	}
-	// No call within a lesson of skills with no verdict, and none under the ceiling.
-	for _, rec := range []*Record{runOf(t, "E-base", 0, Essays, modules(t, essays)), ceilingOf(t, mods)} {
-		for k, s := range rec.Steps {
-			if len(s.Further) > 0 || s.Resumed {
-				t.Fatalf("%s, step %d: a call within the lesson %s", rec.Unit, k, s.Choice.ID)
-			}
+	// No call within a lesson under the ceiling.
+	rec = ceilingOf(t, mods)
+	for k, s := range rec.Steps {
+		if len(s.Further) > 0 || s.Resumed {
+			t.Fatalf("%s, step %d: a call within the lesson %s", rec.Unit, k, s.Choice.ID)
 		}
 	}
 }

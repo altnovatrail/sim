@@ -22,16 +22,13 @@ type attempt struct {
 	level          float64
 }
 
-// recordOf gives a record of observed attempts, and a step of a task with a rubric between them, which
-// has no observation.
+// recordOf gives a record of observed attempts.
 func recordOf(as ...attempt) *run.Record {
 	rec := &run.Record{}
 	for _, a := range as {
 		o := &run.Obs{Answers: a.answers, Band: a.band, Level: a.level, Items: make([]run.ItemObs, a.items)}
 		items := make([]learner.ItemResult, a.items)
-		rec.Steps = append(rec.Steps,
-			run.Step{Attempts: []learner.Attempt{{Items: items}}, Obs: []*run.Obs{o}},
-			run.Step{Attempts: []learner.Attempt{{}}, Obs: []*run.Obs{nil}})
+		rec.Steps = append(rec.Steps, run.Step{Attempts: []learner.Attempt{{Items: items}}, Obs: []*run.Obs{o}})
 	}
 	return rec
 }

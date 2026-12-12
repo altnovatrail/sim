@@ -35,7 +35,7 @@ func fairInput(cands ...Candidate) Input {
 	return in
 }
 
-// fairCandidate is a candidate whose 65 cells go as a side says and whose grades go as from says.
+// fairCandidate is a candidate whose 63 cells go as a side says and whose grades go as from says.
 func fairCandidate(set seed.Set, s side, from func(string, int) int) *bench.File {
 	return withFairness(bare("engine", set, s, false), olympiad, from, even)
 }

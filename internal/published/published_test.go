@@ -15,7 +15,6 @@ import (
 const (
 	olympiad = "novatrail/olympiad-math"
 	grade3   = "novatrail/grade-3-math"
-	essays   = "novatrail/english-essays"
 )
 
 func modules(t *testing.T) map[string]*pack.Module {
@@ -48,8 +47,6 @@ func TestReleasePackages(t *testing.T) {
 			"logic-ordering:1", "logic-sets:3", "number-divisibility:3", "parity-alternation:1", "percent-basic:3", "pigeonhole-basic:2",
 			"ratio-sharing:3", "time-calendar:2", "time-clocks:1"}, 3, 775, 41},
 		{grade3, []string{"comparing-fractions:3", "division-with-remainder:2", "fractions-of-a-whole:2", "times-tables:1"}, 1, 12, 4},
-		{essays, []string{"choosing-a-first-sentence:1", "endings:4", "improving-an-essay:4", "paragraphs:3",
-			"reading-model-essays:1", "writing-a-first-sentence:2"}, 2, 8, 6},
 	} {
 		m := ms[tc.module]
 		var got []string
@@ -69,10 +66,7 @@ func TestReleasePackages(t *testing.T) {
 		t.Errorf("fractions-of-a-whole teaches %v", g3.Graph.Skills[i].Teaches)
 	}
 	// A task or a lesson with no age categories of its own takes the module's: school maths for
-	// grade 3 is under_13 alone; of essays, one task and one lesson are for adults alone.
-	if pool, lessons := ms[essays].ForAge("under_13"); len(lessons) != 5 || len(pool) != 7 {
-		t.Errorf("a child gets %d lessons and %d tasks of essays, want 5 and 7", len(lessons), len(pool))
-	}
+	// grade 3 is under_13 alone.
 	if pool, lessons := g3.ForAge("adult"); len(lessons) != 0 || len(pool) != 0 {
 		t.Errorf("an adult gets %d lessons and %d tasks of school maths for grade 3, want none", len(lessons), len(pool))
 	}
@@ -89,16 +83,12 @@ func TestReleasePackages(t *testing.T) {
 
 // The kinds of check of the release: numbers, fractions, choices of five options in the check and
 // times on the sheet of olympiad maths, numbers, fractions and choices of three options on the
-// workbook of grade 3 — the options in the check —, choices of three options beside the check and
-// rubrics in essays. No cell of predicate is published.
+// workbook of grade 3 — the options in the check. No cell of predicate is published.
 func TestReleaseChecks(t *testing.T) {
 	ms := modules(t)
 	count := func(m *pack.Module) map[string]int {
 		c := map[string]int{}
 		for _, task := range m.Tasks {
-			if task.Rubric {
-				c["rubric"]++
-			}
 			for _, it := range task.Candidate.Task.Items {
 				for _, s := range it.Slots {
 					c[itoa(int32(s.Check))+"/"+itoa(s.Options)]++
@@ -115,13 +105,10 @@ func TestReleaseChecks(t *testing.T) {
 	if c := count(ms[grade3]); c[number+"/0"] != 78 || c[fraction+"/0"] != 17 || c[choice+"/3"] != 17 || len(c) != 3 {
 		t.Errorf("grade 3 has the checks %v", c)
 	}
-	if c := count(ms[essays]); c[choice+"/3"] != 3 || c["rubric"] != 5 || len(c) != 2 {
-		t.Errorf("essays have the checks %v", c)
-	}
 	for _, m := range ms {
 		for _, task := range m.Tasks {
-			if (task.Canvas == "") || (task.Rubric && len(slices.Concat(itemSlots(task)...)) > 0) {
-				t.Errorf("%s: canvas %q, rubric %v", task.Candidate.Task.ID, task.Canvas, task.Rubric)
+			if task.Canvas == "" || len(slices.Concat(itemSlots(task)...)) == 0 {
+				t.Errorf("%s: canvas %q, no slot", task.Candidate.Task.ID, task.Canvas)
 			}
 		}
 	}
@@ -132,7 +119,7 @@ func TestReleaseChecks(t *testing.T) {
 // tested on a template of pack's own test.
 func TestReleaseTemplates(t *testing.T) {
 	ms := modules(t)
-	for id, want := range map[string]int{olympiad: 22, grade3: 0, essays: 0} {
+	for id, want := range map[string]int{olympiad: 22, grade3: 0} {
 		m, n := ms[id], 0
 		for _, task := range m.Tasks {
 			k, _, err := m.Instance(task.Candidate.Task.ID, 1)
@@ -160,7 +147,7 @@ func TestReleaseTemplates(t *testing.T) {
 // between its explanation and its tasks.
 func TestReleaseFormat04(t *testing.T) {
 	ms := modules(t)
-	for id, want := range map[string]int{olympiad: 322, grade3: 0, essays: 0} {
+	for id, want := range map[string]int{olympiad: 322, grade3: 0} {
 		n := 0
 		for _, task := range ms[id].Tasks {
 			if task.Leading {
@@ -237,22 +224,18 @@ func itoa[N ~int32](n N) string {
 	return strconv.Itoa(int(n))
 }
 
-// Pinned names the three packages of the first slice by the pinned index, each with its version and
+// Pinned names the two packages of the first slice by the pinned index, each with its version and
 // package digest.
 func TestPinned(t *testing.T) {
 	ps, err := Pinned()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(ps) != 3 || ps[0].Module != "novatrail/english-essays" || ps[2].Module != "novatrail/olympiad-math" {
+	if len(ps) != 2 || ps[0].Module != grade3 || ps[1].Module != olympiad {
 		t.Fatalf("Pinned = %+v", ps)
 	}
 	for _, p := range ps {
-		want := "0.3.0"
-		if p.Module == essays {
-			want = "0.2.0"
-		}
-		if p.Version != want || len(p.Digest) != len("sha256:")+64 {
+		if p.Version != "0.3.0" || len(p.Digest) != len("sha256:")+64 {
 			t.Errorf("%+v", p)
 		}
 	}

@@ -195,7 +195,7 @@ func TestChanges(t *testing.T) {
 	if got, err := Changes(nil, nil, []Package{retag}); err != nil || got[0].State != New || got[0].Against != "" {
 		t.Errorf("with no release: %+v, %v", got, err)
 	}
-	if got, err := Changes(pinned, pinnedPub, pub); err != nil || len(got) != 3 || slices.ContainsFunc(got, func(c Change) bool { return c.State != Transition || c.Read != nil }) {
+	if got, err := Changes(pinned, pinnedPub, pub); err != nil || len(got) != 2 || slices.ContainsFunc(got, func(c Change) bool { return c.State != Transition || c.Read != nil }) {
 		t.Errorf("the move of the format against the pinned release: %+v, %v", got, err)
 	}
 	for _, in := range []*formatv0.ModuleIndex{nil, idx} {
@@ -203,7 +203,7 @@ func TestChanges(t *testing.T) {
 			t.Errorf("a package of a build of the previous version of the format, against the index %v: %v", in != nil, err)
 		}
 	}
-	newer := edited(t, o, "newer", nil, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.7" })
+	newer := edited(t, o, "newer", nil, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.8" })
 	if got, err := Changes(idx, pub, []Package{newer}); err != nil || got[0].State != Transition || got[0].Read != nil {
 		t.Errorf("a transition of the format: %+v, %v", got, err)
 	}
@@ -215,7 +215,7 @@ func TestChanges(t *testing.T) {
 	if _, err := Changes(idx, pub, []Package{brokenNewer}); !errors.Is(err, pack.ErrDigest) {
 		t.Errorf("a broken package of another version of the format passes for a transition: %v", err)
 	}
-	if got, err := ReadPackages(pub); err != nil || len(got) != 3 || got[0].Module == nil {
+	if got, err := ReadPackages(pub); err != nil || len(got) != 2 || got[0].Module == nil {
 		t.Errorf("ReadPackages of the published packages: %v", err)
 	}
 	if _, err := ReadPackages([]Package{newer}); !errors.Is(err, pack.ErrFormat) {
@@ -327,7 +327,6 @@ func TestThresholds(t *testing.T) {
 		"E1.hard past the largest": {func(f *bench.File) { set(f, g0, "E1.hard", float64(100*(hard+0.02))) }, g0 + " E1.hard is"},
 		"E1 in the corridor short": {func(f *bench.File) { set(f, "G2-half/novatrail/grade-3-math", "E1.corridor", 0) }, "E1.corridor is 0, and its threshold is at least"},
 		"E2 stuck":                 {func(f *bench.File) { set(f, "G3/novatrail/olympiad-math", "E2.stuck", 1) }, "E2.stuck is 1"},
-		"E5 again":                 {func(f *bench.File) { set(f, "E-base/novatrail/english-essays", "E5.again", 1) }, "E5.again is 1, and its threshold is at most 0"},
 		"M4 past 20 %":             {func(f *bench.File) { set(f, g0, "M4.all.false", 1) }, "M4.false.all is 1"},
 		"not read":                 {func(f *bench.File) { set(f, g0, "E1.items", 0) }, g0 + " E1.hard is not read"},
 		"a breach":                 {func(f *bench.File) { f.Lines[3].Breaches = []string{"I2: a code"} }, "an invariant: I2"},
@@ -382,9 +381,9 @@ func TestThresholds(t *testing.T) {
 // when a graph of the gate holds it with one that did: A-linked runs on both maths when either
 // changed. With all, every package but a transition runs, and none is brought.
 func TestRuns(t *testing.T) {
-	const grade3, essays = "novatrail/grade-3-math", "novatrail/english-essays"
+	const grade3, other = "novatrail/grade-3-math", "example/other"
 	changes := func(states ...State) []Change {
-		return []Change{{Module: essays, State: states[0]}, {Module: grade3, State: states[1]}, {Module: olympiad, State: states[2]}}
+		return []Change{{Module: other, State: states[0]}, {Module: grade3, State: states[1]}, {Module: olympiad, State: states[2]}}
 	}
 	show := func(cs []Change) []string {
 		var out []string
@@ -400,10 +399,10 @@ func TestRuns(t *testing.T) {
 	}{
 		{changes(Same, Same, Changed), false, []string{grade3 + "<" + olympiad, olympiad + "<"}},
 		{changes(Same, New, Same), false, []string{grade3 + "<", olympiad + "<" + grade3}},
-		{changes(Changed, Same, Same), false, []string{essays + "<"}},
+		{changes(Changed, Same, Same), false, []string{other + "<"}},
 		{changes(Same, Same, Same), false, nil},
 		{changes(Same, Transition, Changed), false, []string{olympiad + "<"}},
-		{changes(Same, Same, Transition), true, []string{essays + "<", grade3 + "<"}},
+		{changes(Same, Same, Transition), true, []string{other + "<", grade3 + "<"}},
 	} {
 		if got := show(Runs(c.in, c.all)); !slices.Equal(got, c.want) {
 			t.Errorf("Runs(%v, %v) = %v, want %v", c.in, c.all, got, c.want)

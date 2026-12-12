@@ -104,7 +104,7 @@ var learners = Learners
 // population. A-linked runs on the two published maths together, since olympiad maths rests skills
 // on school maths, and so do the populations of the goal for the tutor: T-none with the empty goal,
 // T-area its learners with the area set.
-var Populations = []string{"G0", "G1", "G2", "G2-half", "G3", "F-model", "W-shock", "A-linked", "E-base", population.GoalTwin, "T-area"}
+var Populations = []string{"G0", "G1", "G2", "G2-half", "G3", "F-model", "W-shock", "A-linked", population.GoalTwin, "T-area"}
 
 // numbers are the numbers of the gate of each population, besides the two of E2 on every one. The
 // share of items with P* below 0.50, E1.hard, and the choices of nothing, E2.nothing, are what the
@@ -124,7 +124,6 @@ var numbers = map[string][]string{
 	"A-linked": {"M9.hasFalse", "M9.notFalse"},
 	"F-model":  {"M2.brier.after7", "M5.caught", "M5.never", "E3.late"},
 	"W-shock":  {"M4.false.pages"},
-	"E-base":   {"E5.written", "E5.again"},
 }
 
 // Numbers gives the numbers of the gate of a population: its own, then the share of learners stuck

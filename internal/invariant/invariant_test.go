@@ -17,7 +17,6 @@ import (
 const (
 	olympiad = "novatrail/olympiad-math"
 	grade3   = "novatrail/grade-3-math"
-	essays   = "novatrail/english-essays"
 )
 
 func record(t *testing.T, population string, n int, limit run.Limit, ids ...string) *run.Record {
@@ -46,7 +45,7 @@ func record(t *testing.T, population string, n int, limit run.Limit, ids ...stri
 }
 
 // The invariants hold on every learner of the base population on the published packages: G0 in
-// each of the maths and in both, a learner of essays.
+// each of the maths and in both.
 func TestInvariantsHold(t *testing.T) {
 	cases := []struct {
 		population string
@@ -56,7 +55,6 @@ func TestInvariantsHold(t *testing.T) {
 		{"G0", run.Maths, []string{olympiad}},
 		{"G0", run.Maths, []string{grade3}},
 		{"A-linked", run.Maths, []string{olympiad, grade3}},
-		{"E-base", run.Essays, []string{essays}},
 	}
 	for _, c := range cases {
 		// A learner of olympiad maths, many times the tasks of the others, takes a hundred times longer:
@@ -215,34 +213,6 @@ func TestBreaches(t *testing.T) {
 		}
 	})
 
-	t.Run("I3", func(t *testing.T) {
-		e := record(t, "E-base", 0, run.Essays, essays)
-		_, step := first(t, e, func(s run.Step) bool {
-			if s.Choice.Reason != engine.ReasonAuthorOrder {
-				return false
-			}
-			for _, id := range s.Skills() {
-				v, _ := viewOf(s.Input, id)
-				for _, p := range v.skill.Prerequisites {
-					if pv, ok := viewOf(s.Input, p); ok && pv.skill.Assessability != learnermodel.AssessabilityVerdict {
-						return true
-					}
-				}
-			}
-			return false
-		})
-		if got := authorOrder(step); len(got) != 0 {
-			t.Fatalf("the author's order breached as it was: %v", got)
-		}
-		step.Input.Runs, step.Input.RubricDone = nil, nil
-		if got := authorOrder(step); len(got) == 0 {
-			t.Fatal("no breach of I3 with nothing done before")
-		}
-		if !hasBreach(Check(&run.Record{Unit: e.Unit, Steps: []run.Step{step}}), "I3") {
-			t.Fatal("Check does not give the breach of I3")
-		}
-	})
-
 	t.Run("I4", func(t *testing.T) {
 		_, next := first(t, rec, func(s run.Step) bool {
 			return s.Choice.Kind == engine.ChoiceTask && s.Input.HasLast && !s.Input.Last.InLesson
@@ -280,15 +250,16 @@ func hasBreach(bs []Breach, inv string) bool {
 	return false
 }
 
-// I3 on a graph built here: rubric skill A rests on verdict skill V, which rests on rubric skill C;
-// a lesson teaches C. A by the author's order before C is done breaches I3 through V; the lesson's
-// own skills wait for nothing; a prerequisite nothing can teach is not waited for.
+// I3 on a graph built here: skill A without assessment rests on verdict skill V, which rests on C,
+// without assessment; a lesson teaches C. A by the author's order before C is done breaches I3
+// through V, and Check gives the breach; the lesson's own skills wait for nothing; a prerequisite
+// no lesson teaches is not waited for, though a task is on it.
 func TestAuthorOrderGraph(t *testing.T) {
-	rubric, verdict := learnermodel.AssessabilityRubric, learnermodel.AssessabilityVerdict
+	none, verdict := learnermodel.AssessabilityNone, learnermodel.AssessabilityVerdict
 	graph := learnermodel.Graph{Module: "m", Skills: []learnermodel.Skill{
-		{ID: "m/skill/a", Assessability: rubric, Prerequisites: []string{"m/skill/v"}},
-		{ID: "m/skill/b", Assessability: rubric, Prerequisites: []string{"m/skill/c"}},
-		{ID: "m/skill/c", Assessability: rubric},
+		{ID: "m/skill/a", Assessability: none, Prerequisites: []string{"m/skill/v"}},
+		{ID: "m/skill/b", Assessability: none, Prerequisites: []string{"m/skill/c"}},
+		{ID: "m/skill/c", Assessability: none},
 		{ID: "m/skill/v", Assessability: verdict, Prerequisites: []string{"m/skill/c"}},
 	}}
 	task := func(id, skill string) engine.Candidate {
@@ -305,10 +276,8 @@ func TestAuthorOrderGraph(t *testing.T) {
 	if got := authorOrder(step); len(got) != 1 {
 		t.Fatalf("A before C is done, through V: %v", got)
 	}
-	doneByTask := step
-	doneByTask.Input.RubricDone = []engine.RubricDone{{Task: "m/task/on-c"}}
-	if got := authorOrder(doneByTask); len(got) != 0 {
-		t.Fatalf("C done by a task: %v", got)
+	if !hasBreach(Check(&run.Record{Unit: "u", Steps: []run.Step{step}}), "I3") {
+		t.Fatal("Check does not give the breach of I3")
 	}
 	doneByRun := step
 	doneByRun.Input.Runs = []engine.Run{{Lesson: "m/lesson/bc", Skills: []string{"m/skill/b", "m/skill/c"}, End: engine.RunPassed}}
@@ -321,9 +290,9 @@ func TestAuthorOrderGraph(t *testing.T) {
 		t.Fatalf("a lesson that teaches B with C, which B rests on: %v", got)
 	}
 	nothing := step
-	nothing.Input.Modules = []engine.Module{{Graph: graph, Pool: []engine.Candidate{task("on-a", "m/skill/a")}}}
+	nothing.Input.Modules = []engine.Module{{Graph: graph, Pool: step.Input.Modules[0].Pool}}
 	if got := authorOrder(nothing); len(got) != 0 {
-		t.Fatalf("C, which nothing can teach: %v", got)
+		t.Fatalf("C, which no lesson teaches: %v", got)
 	}
 }
 

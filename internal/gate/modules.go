@@ -240,15 +240,13 @@ type threshold struct {
 // thresholds are the thresholds of the gate of modules: the learners stuck and the choices of
 // nothing no more than on the published graphs; on G0 and G2-half, the share of items with P* below
 // 0.50 no more, and the share in the corridor no less, than on the published graphs; no more than
-// 20 % false "mastered" on G0, the floor of the model's criterion; no task with a rubric given
-// again.
+// 20 % false "mastered" on G0, the floor of the model's criterion.
 var thresholds = []threshold{
 	{number: "E2.stuck", most: true, from: "largest"},
 	{number: "E2.nothing", most: true, from: "largest"},
 	{number: "E1.hard", populations: []string{"G0", "G2-half"}, most: true, from: "largest"},
 	{number: "E1.corridor", populations: []string{"G0", "G2-half"}, from: "smallest"},
 	{number: "M4.false.all", populations: []string{"G0"}, most: true, limit: 0.20},
-	{number: "E5.again", populations: []string{"E-base"}, most: true, limit: 0},
 }
 
 func (t threshold) on(cell string) bool {

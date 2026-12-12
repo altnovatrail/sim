@@ -39,7 +39,6 @@ type Task struct {
 	Candidate engine.Candidate // the task as engine takes it, with the traps of its items
 	Local     string           // its ID in the module
 	Canvas    formatv0.CanvasKind
-	Rubric    bool     // a task with a rubric: no verdict and no evidence
 	Ages      []string // its own age categories; none, the module's
 	Instances int      // the number of instances of a template; 0 for a task
 	// Leading tells that the task has a leading question, which a hint asked for gives before the
@@ -65,8 +64,7 @@ var ErrTranslate = errors.New("pack: the canonical view cannot be translated")
 // Translate reads a canonical view into the bench's module: full IDs — the module, the kind and
 // the local ID joined by / —, anchor skills as they are; bands by place from the manifest; tiers
 // from skill_tiers; a slot's kind of check and a choice's number of options, whether they stand
-// beside the check or in it; a check by a rubric gives no slot with a verdict; of a leading
-// question, only that the task has one. The graph is learner-model's own NewGraph, so that sim and
+// beside the check or in it; of a leading question, only that the task has one. The graph is learner-model's own NewGraph, so that sim and
 // api build one graph of one module alike.
 func Translate(cv *formatv0.CanonicalView) (*Module, error) {
 	module := string(cv.Manifest.ID)
@@ -147,7 +145,6 @@ func Translate(cv *formatv0.CanonicalView) (*Module, error) {
 			task.KeyProvenance = learnermodel.ProvenanceSolver
 		}
 		var traps []engine.ItemTraps
-		rubric, verdict := false, false
 		for k, it := range st.Items {
 			item := learnermodel.TaskItem{Place: int32(k + 1)}
 			if it.Skills != nil {
@@ -156,15 +153,10 @@ func Translate(cv *formatv0.CanonicalView) (*Module, error) {
 			}
 			var caught []string
 			for _, sl := range slots(it) {
-				if sl.kind == formatv0.CheckKindRubric {
-					rubric = true
-					continue
-				}
 				kind, ok := checkKind[sl.kind]
 				if !ok {
 					return nil, fmt.Errorf("%w: %s, task %s has a check of the kind %q", ErrTranslate, module, id, sl.kind)
 				}
-				verdict = true
 				slot := learnermodel.Slot{Check: kind}
 				if kind == learnermodel.CheckKindChoice {
 					slot.Options, slot.HasOptions = int32(sl.options), true
@@ -180,12 +172,9 @@ func Translate(cv *formatv0.CanonicalView) (*Module, error) {
 				traps = append(traps, engine.ItemTraps{Place: item.Place, Traps: slices.Compact(caught)})
 			}
 		}
-		if rubric && verdict {
-			return nil, fmt.Errorf("%w: %s, task %s mixes a rubric with checks that give a verdict", ErrTranslate, module, id)
-		}
 		t := Task{
 			Candidate: engine.Candidate{Task: task, Traps: traps}, Local: string(id), Canvas: st.Canvas.Kind,
-			Rubric: rubric, Instances: len(cv.Instances[id]), numbers: cv.Instances[id], Leading: st.LeadingQuestion != nil,
+			Instances: len(cv.Instances[id]), numbers: cv.Instances[id], Leading: st.LeadingQuestion != nil,
 		}
 		for _, a := range st.AgeCategories {
 			t.Ages = append(t.Ages, string(a))
@@ -232,7 +221,6 @@ func Translate(cv *formatv0.CanonicalView) (*Module, error) {
 
 var assessability = map[formatv0.SkillAssessability]learnermodel.Assessability{
 	formatv0.SkillAssessabilityVerdict: learnermodel.AssessabilityVerdict,
-	formatv0.SkillAssessabilityRubric:  learnermodel.AssessabilityRubric,
 	formatv0.SkillAssessabilityNone:    learnermodel.AssessabilityNone,
 }
 

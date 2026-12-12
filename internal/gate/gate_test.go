@@ -37,7 +37,7 @@ func results(shift float64, dropCell, dropKey string) *bench.File {
 				"M5.caught.sum": float64(3 + k%2), "M5.caught.n": 1, "M5.never": 0, "M5.episodes": 1,
 				"E3.late": float64(k % 2), "E3.reviews": 1,
 				"M9.hasFalse": 0, "M9.has": 1, "M9.notFalse": 0, "M9.not": 1,
-				"E5.written": 4, "E5.again": 0, "E2.stuck": 0, "E2.given": 50, "E2.nothing": 0,
+				"E2.stuck": 0, "E2.given": 50, "E2.nothing": 0,
 			}
 			if cell == dropCell {
 				delete(s, dropKey)
@@ -198,7 +198,7 @@ func TestReadWrite(t *testing.T) {
 	if got := Numbers("G1"); !slices.Equal(got, []string{"M7.error.10", "E2.stuck", "E2.nothing"}) {
 		t.Errorf("Numbers(G1) = %v", got)
 	}
-	if len(Cells()) != 17 {
+	if len(Cells()) != 16 {
 		t.Errorf("%d cells: %v", len(Cells()), Cells())
 	}
 	c := Config(bench.Part{K: 1, N: 4}, nil)

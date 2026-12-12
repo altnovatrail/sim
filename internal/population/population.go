@@ -15,7 +15,6 @@ import (
 const (
 	Olympiad = "novatrail/olympiad-math"
 	Grade3   = "novatrail/grade-3-math"
-	Essays   = "novatrail/english-essays"
 )
 
 // Population is a population of virtual learners.
@@ -86,7 +85,6 @@ var (
 	maths    = [][]string{{Olympiad}, {Grade3}}
 	olympiad = [][]string{{Olympiad}}
 	grade3   = [][]string{{Grade3}}
-	essays   = [][]string{{Essays}}
 	// anchored is the graph of A-: a learner of a module whose skill rests on an anchor skill and of
 	// the module that teaches it. Olympiad maths rests skills on skills school maths teaches, so it is
 	// the two published maths together.
@@ -160,9 +158,9 @@ func breaks(a *learner.Assumptions) {
 
 // Own are the populations of NovaTrail's own model and engine: the scale of bands, guessing of a
 // predicate, an adult without a grade, an unreadable answer (S-); forgetting by other laws, on a
-// calendar with a break (F-); pages of a workbook (W-); the anchor skill (A-); lessons (L-);
-// essays (E-). S-predicate runs on the synthetic sheet alone: no published package has a
-// predicate, and in the criterion and the gate its checks are "no graph".
+// calendar with a break (F-); pages of a workbook (W-); the anchor skill (A-); lessons (L-).
+// S-predicate runs on the synthetic sheet alone: no published package has a predicate, and in
+// the criterion and the gate its checks are "no graph".
 var Own = []Population{
 	{Name: "S-scale1.5", Graphs: olympiad, Limit: run.Maths, sides: one(func(a *learner.Assumptions) { a.BandStep = 1.5 })},
 	{Name: "S-scale3.5", Graphs: olympiad, Limit: run.Maths, sides: one(func(a *learner.Assumptions) { a.BandStep = 3.5 })},
@@ -193,8 +191,6 @@ var Own = []Population{
 	{Name: "A-fading", Graphs: anchored, Limit: run.Maths, sides: one(func(a *learner.Assumptions) { a.TeacherFades = true })},
 	{Name: "L-abandon", Graphs: olympiad, Limit: run.Maths, sides: one(func(a *learner.Assumptions) { a.AbandonChance = 0.2 })},
 	{Name: "L-explain", Graphs: olympiad, Limit: run.Maths, sides: one(func(a *learner.Assumptions) { a.ExplainLift = 0.25 })},
-	{Name: "E-base", Graphs: essays, Limit: run.Essays},
-	{Name: "E-leave", Graphs: essays, Limit: run.Essays, sides: one(func(a *learner.Assumptions) { a.LeaveChance = 1.0 / 3 })},
 }
 
 // Reference is the reference population of fairness by the grade, D-grade3.

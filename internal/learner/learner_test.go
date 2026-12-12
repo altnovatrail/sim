@@ -15,8 +15,17 @@ import (
 const (
 	olympiad = "novatrail/olympiad-math"
 	grade3   = "novatrail/grade-3-math"
-	essays   = "novatrail/english-essays"
 )
+
+// gradeless is school maths for grade 3 with no grades on its band, for every age category: a module
+// whose learners have no grade.
+func gradeless(t *testing.T) *pack.Module {
+	t.Helper()
+	m := *module(t, grade3)
+	m.Graph.Bands = []learnermodel.Band{{Place: 1, ID: "all"}}
+	m.Ages = []string{"adult", "from_13_to_consent", "from_consent_to_18", "under_13"}
+	return &m
+}
 
 func module(t *testing.T, id string) *pack.Module {
 	t.Helper()
@@ -100,23 +109,24 @@ func TestNew(t *testing.T) {
 		t.Errorf("school maths for grade 3: %+v", l.modules[grade3])
 	}
 	ages := map[string]int{}
+	g := gradeless(t)
 	for i := range 200 {
-		l := learnerOf(t, "E-base", i, essays)
-		if l.modules[essays].Grade.Known || l.modules[essays].StartBand != 1 {
-			t.Fatalf("essays: %+v", l.modules[essays])
+		l, err := New(seed.Working, "G0", i, []*pack.Module{g}, Base())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if l.modules[g.ID].Grade.Known || l.modules[g.ID].StartBand != 1 {
+			t.Fatalf("no grades: %+v", l.modules[g.ID])
 		}
 		ages[l.Age]++
-		if len(l.skills) != 1 {
-			t.Fatalf("essays have %d skills with a verdict, want 1", len(l.skills))
-		}
 	}
 	if len(ages) != 4 {
-		t.Errorf("essays give the ages %v; want each of the module's four", ages)
+		t.Errorf("a module of four age categories gives the ages %v; want each of the four", ages)
 	}
 	if _, err := New(seed.Working, "G0", 0, nil, Base()); err != ErrNoModule {
 		t.Errorf("New with no module: %v", err)
 	}
-	if _, err := a.Module(essays); err == nil {
+	if _, err := a.Module(grade3); err == nil {
 		t.Error("a module the learner does not learn: no error")
 	}
 	if a.Skill("no/skill/x") != nil {
@@ -256,17 +266,17 @@ func TestNewShared(t *testing.T) {
 			t.Errorf("assumptions %+v: %v", a, err)
 		}
 	}
-	if _, err := New(seed.Working, "E-base", 0, []*pack.Module{module(t, essays), module(t, grade3)}, Base()); err != nil {
-		t.Errorf("essays with school maths: %v", err)
+	if _, err := New(seed.Working, "G0", 0, []*pack.Module{gradeless(t), module(t, olympiad)}, Base()); err != nil {
+		t.Errorf("a module with no grades with olympiad maths: %v", err)
 	}
 	g3 := *module(t, grade3)
 	g3.Graph.Bands = []learnermodel.Band{{Place: 1, ID: "grade-7", Grades: []int32{7}}}
 	if _, err := New(seed.Working, "G0", 0, []*pack.Module{module(t, olympiad), &g3}, Base()); !errors.Is(err, ErrAssumptions) {
 		t.Errorf("modules with no grade in common: %v", err)
 	}
-	e := *module(t, essays)
+	e := *gradeless(t)
 	e.Ages = []string{"no-such-age"}
-	if _, err := New(seed.Working, "E-base", 0, []*pack.Module{module(t, essays), &e}, Base()); !errors.Is(err, ErrAssumptions) {
+	if _, err := New(seed.Working, "G0", 0, []*pack.Module{gradeless(t), &e}, Base()); !errors.Is(err, ErrAssumptions) {
 		t.Errorf("modules with no age category in common: %v", err)
 	}
 }

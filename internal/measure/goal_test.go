@@ -124,7 +124,7 @@ func TestGoalPairs(t *testing.T) {
 func TestInside(t *testing.T) {
 	m := engine.Module{
 		Graph: learnermodel.Graph{Module: "m", Skills: []learnermodel.Skill{
-			{ID: "m/skill/a", Assessability: learnermodel.AssessabilityRubric},
+			{ID: "m/skill/a", Assessability: learnermodel.AssessabilityNone},
 			{ID: "m/skill/b", Assessability: learnermodel.AssessabilityVerdict},
 		}},
 		Areas: []engine.SkillArea{{Skill: "m/skill/a", Area: "language"}, {Skill: "m/skill/b", Area: "numbers"}},

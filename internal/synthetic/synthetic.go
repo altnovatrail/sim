@@ -1,11 +1,10 @@
 // Package synthetic builds the bench's own synthetic packages: canonical views in the shape of the
-// three modules of the first slice, for the code and the tests of the bench and not to judge
-// candidates by. A sheet with a choice, numbers and a predicate over three bands of grades 1–6, one
-// of whose skills rests on an anchor skill; a workbook of one band of grade 3 with pages of up to
-// ten lines, one of whose skills teaches that anchor; essays with a rubric and no grades. The
-// published packages have neither a skill that rests on another module's anchor nor a cell of
-// predicate, so the populations A- and S-predicate run here only. No learner's data is in them:
-// every word is the bench's own.
+// modules of the first slice, for the code and the tests of the bench and not to judge candidates
+// by. A sheet with a choice, numbers and a predicate over three bands of grades 1–6, one of whose
+// skills rests on an anchor skill; a workbook of one band of grade 3 with pages of up to ten lines,
+// one of whose skills teaches that anchor. The published packages have neither a skill that rests
+// on another module's anchor nor a cell of predicate, so the populations A- and S-predicate run
+// here only. No learner's data is in them: every word is the bench's own.
 package synthetic
 
 import (
@@ -24,7 +23,6 @@ import (
 const (
 	Sheet    = "synthetic/sheet"
 	Workbook = "synthetic/workbook"
-	Essays   = "synthetic/essays"
 	// Anchor is an anchor skill of the shared taxonomy: the format names no other
 	// (formatv0.SharedTaxonomy), and the published school maths for grade 3 teaches it too, which
 	// matters not, since the synthetic modules never meet the published ones.
@@ -188,63 +186,8 @@ func WorkbookView() *formatv0.CanonicalView {
 	return cv
 }
 
-// EssaysView gives the canonical view of the synthetic essays: no grades and every age category; a
-// skill with a verdict answered by a choice of three options, a skill without assessment taught by a
-// lesson of reading alone, and two skills with a rubric in a chain on it; tasks with a rubric of
-// three criteria — one for adults alone —, choices, and a lesson of each skill but the one with a
-// verdict.
-func EssaysView() *formatv0.CanonicalView {
-	cv := &formatv0.CanonicalView{
-		Manifest: manifest(Essays, formatv0.SubjectWriting, []formatv0.AgeCategory{"under_13", "from_13_to_consent", "from_consent_to_18", "adult"}, nil,
-			[]formatv0.Band{{ID: "first-steps"}, {ID: "whole-essays"}}),
-		SkillGraph: &formatv0.SkillGraph{Skills: map[formatv0.SkillID]formatv0.Skill{
-			"choosing-a-sentence": skill("Choosing a sentence", formatv0.SkillAssessabilityVerdict),
-			"reading":             skill("Reading", formatv0.SkillAssessabilityNone),
-			"writing":             skill("Writing", formatv0.SkillAssessabilityRubric, "reading"),
-			"improving":           skill("Improving", formatv0.SkillAssessabilityRubric, "writing"),
-		}},
-		SkillTiers: formatv0.SkillTiers{"choosing-a-sentence": 1, "reading": 1, "writing": 2, "improving": 3},
-		SkillAreas: formatv0.SkillAreas{"choosing-a-sentence": formatv0.AreaLanguage, "reading": formatv0.AreaLanguage, "writing": formatv0.AreaLanguage, "improving": formatv0.AreaLanguage},
-		Tasks:      map[formatv0.TaskID]formatv0.Task{},
-		Lessons:    map[formatv0.LessonID]formatv0.Lesson{},
-	}
-	sheet := formatv0.Canvas{Kind: formatv0.CanvasKindHandwritingSheet}
-	rubric := formatv0.AnswerSlot{Binding: formatv0.AnswerSlotBindingSheet, Check: formatv0.Check{Kind: formatv0.CheckKindRubric, Criteria: []formatv0.Criterion{{Text: "One"}, {Text: "Two"}, {Text: "Three"}}}}
-	for k := range 2 {
-		id := formatv0.TaskID(fmt.Sprintf("choosing-%d", k+1))
-		cv.Tasks[id] = formatv0.Task{ID: id, Canvas: sheet, Band: "first-steps", Difficulty: int64(2*k + 1),
-			Statement: statement("Choose the best first sentence."), Solution: statement("A synthetic solution."),
-			Skills: formatv0.Skills{Primary: []formatv0.SkillID{"choosing-a-sentence"}},
-			Items:  []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{slotOf(formatv0.CheckKindChoice, 3)}}}}
-	}
-	for _, w := range []struct {
-		id    formatv0.TaskID
-		skill formatv0.SkillID
-		band  formatv0.BandID
-		ages  []formatv0.AgeCategory
-	}{
-		{"a-first-essay", "writing", "first-steps", nil},
-		{"a-second-essay", "writing", "first-steps", nil},
-		{"an-essay-for-adults", "writing", "whole-essays", []formatv0.AgeCategory{"adult"}},
-		{"an-essay-improved", "improving", "whole-essays", nil},
-	} {
-		cv.Tasks[w.id] = formatv0.Task{ID: w.id, Canvas: sheet, Band: w.band, Difficulty: 3, AgeCategories: w.ages, Statement: statement("Write a short essay."),
-			Skills: formatv0.Skills{Primary: []formatv0.SkillID{w.skill}}, Items: []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{rubric}}}}
-	}
-	cv.Lessons["reading-lesson"] = formatv0.Lesson{ID: "reading-lesson", Title: "Reading", Skills: []formatv0.SkillID{"reading"}, Segments: []formatv0.Segment{
-		{Explanation: explanation("A model essay.")}, {Explanation: explanation("Another model essay.")},
-	}}
-	cv.Lessons["writing-lesson"] = formatv0.Lesson{ID: "writing-lesson", Title: "Writing", Skills: []formatv0.SkillID{"writing"}, Segments: []formatv0.Segment{
-		{Explanation: explanation("How to begin.")}, {Task: ptr(formatv0.TaskID("a-first-essay"))},
-	}}
-	cv.Lessons["improving-lesson"] = formatv0.Lesson{ID: "improving-lesson", Title: "Improving", Skills: []formatv0.SkillID{"improving"}, Segments: []formatv0.Segment{
-		{Explanation: explanation("How to improve.")}, {Task: ptr(formatv0.TaskID("an-essay-improved"))},
-	}}
-	return cv
-}
-
 // views are the synthetic canonical views, by module.
-var views = map[string]func() *formatv0.CanonicalView{Sheet: SheetView, Workbook: WorkbookView, Essays: EssaysView}
+var views = map[string]func() *formatv0.CanonicalView{Sheet: SheetView, Workbook: WorkbookView}
 
 // read translates the synthetic views once: they are fixed, and so is what they give.
 var read = sync.OnceValues(func() (map[string]*pack.Module, error) {

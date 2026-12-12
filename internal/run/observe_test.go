@@ -9,18 +9,13 @@ import (
 	"github.com/altnovatrail/sim/internal/seed"
 )
 
-// Each attempt with a verdict is observed: an item beside each item answered, in order, with P and
+// Each attempt is observed: an item beside each item answered, in order, with P and
 // P* among probabilities and P without retention no lower than with it; the skills after it, and
 // before it once the model has a skill of the module;
-// and the answers before it counted — in a lesson too, task by task. An attempt with a rubric is not observed; the essays have tasks
-// of a choice too.
+// and the answers before it counted — in a lesson too, task by task.
 func TestObserve(t *testing.T) {
-	for _, id := range []string{olympiad, grade3, essays} {
-		limit := Maths
-		if id == essays {
-			limit = Essays
-		}
-		rec := runOf(t, "G0", 3, limit, modules(t, id))
+	for _, id := range []string{olympiad, grade3} {
+		rec := runOf(t, "G0", 3, Maths, modules(t, id))
 		answers, observed, lessons := 0, 0, 0
 		for _, s := range rec.Steps {
 			if s.Pass != nil && len(s.Obs) > 1 {
@@ -32,10 +27,7 @@ func TestObserve(t *testing.T) {
 			for i, o := range s.Obs {
 				a := s.Attempts[i]
 				if o == nil {
-					if len(a.Items) > 0 {
-						t.Errorf("%s: an attempt of %d items is not observed", rec.Unit, len(a.Items))
-					}
-					continue
+					t.Fatalf("%s: an attempt of %d items is not observed", rec.Unit, len(a.Items))
 				}
 				observed++
 				if len(o.Items) != len(a.Items) || o.Answers != answers || len(o.After) == 0 || (answers > 0 && len(o.Before) == 0) {

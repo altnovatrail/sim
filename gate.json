@@ -2,24 +2,19 @@
   "libraries": {
     "github.com/altnovatrail/engine": {
       "repository": "altnovatrail/engine",
-      "commit": "8b08ae6584291ce918973d7638c5c24a2b4aab3c",
+      "commit": "9708931b551aff025fc46c0f0cb1d53f5c07cb71",
       "version": ""
     },
     "github.com/altnovatrail/learner-model": {
       "repository": "altnovatrail/learner-model",
-      "commit": "63e4d014f40216e9e6c612528c4d73d4e46cbb5a",
-      "version": "v0.1.23"
+      "commit": "172f11d7a307d25cc903f16c4310e677b9125210",
+      "version": "v0.1.24"
     }
   },
   "modules": {
     "release": "v0.2.5",
     "index": "sha256:cebf23cf94456ef313ca00c97ca05db7fccb2575780f8dfd899623ea60aaec6a",
     "packages": [
-      {
-        "module": "novatrail/english-essays",
-        "version": "0.2.0",
-        "digest": "sha256:85681ea48800f4ef0fc0e808f9ef087cc2fe63e011e1ec3fb1049026c05ae2c9"
-      },
       {
         "module": "novatrail/grade-3-math",
         "version": "0.3.0",
@@ -33,7 +28,7 @@
     ]
   },
   "dependencies": {
-    "github.com/altnovatrail/spec": "v0.28.0"
+    "github.com/altnovatrail/spec": "v0.31.0"
   },
   "go": {
     "github.com/altnovatrail/engine": "1.27.3",
@@ -493,34 +488,6 @@
       },
       {
         "cell": "A-linked/novatrail/olympiad-math+novatrail/grade-3-math",
-        "number": "E2.nothing",
-        "read": true,
-        "value": 0,
-        "half": 0
-      },
-      {
-        "cell": "E-base/novatrail/english-essays",
-        "number": "E5.written",
-        "read": true,
-        "value": 4.256,
-        "half": 0.052000000000000046
-      },
-      {
-        "cell": "E-base/novatrail/english-essays",
-        "number": "E5.again",
-        "read": true,
-        "value": 0,
-        "half": 0
-      },
-      {
-        "cell": "E-base/novatrail/english-essays",
-        "number": "E2.stuck",
-        "read": true,
-        "value": 0,
-        "half": 0
-      },
-      {
-        "cell": "E-base/novatrail/english-essays",
         "number": "E2.nothing",
         "read": true,
         "value": 0,

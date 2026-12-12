@@ -23,11 +23,11 @@ const mod = "example/synthetic"
 
 func ptr[T any](v T) *T { return &v }
 
-// view gives a canonical view of a small synthetic module: two bands, skills with a verdict, with
-// a rubric and retired, a prerequisite from the module and an anchor skill; a task on a sheet with
+// view gives a canonical view of a small synthetic module: two bands, skills with a verdict, without
+// assessment and retired, a prerequisite from the module and an anchor skill; a task on a sheet with
 // a trap, a leading question and items of their own skills, one checked as a time, a task on a
 // workbook with a choice whose options stand in the check and a predicate, a choice whose options
-// stand beside the check, a task with a rubric, a template with three instances, and lessons; the
+// stand beside the check, a template with three instances, and lessons; the
 // areas of the skills, one also named on its skill, and a reading list, which the bench does not
 // read. Synthetic, as every example in NovaTrail is.
 func view() *formatv0.CanonicalView {
@@ -43,7 +43,7 @@ func view() *formatv0.CanonicalView {
 			Skills: map[formatv0.SkillID]formatv0.Skill{
 				"a": {Assessability: formatv0.SkillAssessabilityVerdict, Teaches: []formatv0.SharedTaxonomy{"core.x"}},
 				"b": {Assessability: formatv0.SkillAssessabilityVerdict, Prerequisites: []string{"a", "core.y"}},
-				"r": {Assessability: formatv0.SkillAssessabilityRubric, Area: ptr(formatv0.AreaLanguage)},
+				"r": {Assessability: formatv0.SkillAssessabilityNone, Area: ptr(formatv0.AreaLanguage)},
 			},
 			RetiredSkills: map[formatv0.SkillID]formatv0.RetiredSkill{"old": {ReplacedBy: []formatv0.SkillID{"a"}}},
 		},
@@ -72,10 +72,6 @@ func view() *formatv0.CanonicalView {
 			"t-beside": {
 				ID: "t-beside", Canvas: sheet, Band: "low", Difficulty: 2, Skills: formatv0.Skills{Primary: []formatv0.SkillID{"a"}},
 				Items: []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{{Options: []formatv0.Text{"yes", "no"}, Check: formatv0.Check{Kind: formatv0.CheckKindChoice}}}}},
-			},
-			"t-rubric": {
-				ID: "t-rubric", Canvas: sheet, Band: "low", Difficulty: 3, Skills: formatv0.Skills{Primary: []formatv0.SkillID{"r"}},
-				Items: []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{{Check: formatv0.Check{Kind: formatv0.CheckKindRubric}}}}},
 			},
 			"t-template": {
 				ID: "t-template", Canvas: sheet, Band: "high", Difficulty: 4, Skills: formatv0.Skills{Primary: []formatv0.SkillID{"a"}},
@@ -108,6 +104,9 @@ func TestTranslate(t *testing.T) {
 	}
 	if want := []string{mod + "/skill/a@1", mod + "/skill/b@2", mod + "/skill/r@1"}; !slices.Equal(ids, want) {
 		t.Errorf("skills %v, want %v", ids, want)
+	}
+	if a, r := m.Graph.Skills[0].Assessability, m.Graph.Skills[2].Assessability; a != learnermodel.AssessabilityVerdict || r != learnermodel.AssessabilityNone {
+		t.Errorf("the assessability of a is %v and of r %v", a, r)
 	}
 	if b := m.Graph.Skills[1]; !slices.Equal(b.Prerequisites, []string{"core.y", mod + "/skill/a"}) {
 		t.Errorf("the prerequisites of b are %v: the module's by full ID, the anchor as it is", b.Prerequisites)
@@ -150,11 +149,7 @@ func TestTranslate(t *testing.T) {
 	if s := beside.Candidate.Task.Items[0].Slots[0]; s.Options != 2 || !s.HasOptions {
 		t.Errorf("t-beside: a choice whose options stand beside the check has %d options", s.Options)
 	}
-	rubric, _ := m.Task(mod + "/task/t-rubric")
-	if !rubric.Rubric || len(rubric.Candidate.Task.Items[0].Slots) != 0 {
-		t.Errorf("t-rubric: rubric %v, slots %v", rubric.Rubric, rubric.Candidate.Task.Items[0].Slots)
-	}
-	if beside.Leading || rubric.Leading {
+	if beside.Leading {
 		t.Error("a task with no leading question has one")
 	}
 
@@ -176,11 +171,11 @@ func TestTranslate(t *testing.T) {
 		t.Errorf("lessons %+v", m.Lessons)
 	}
 	pool, lessons := m.ForAge("adult")
-	if len(pool) != 4 || len(lessons) != 1 || lessons[0].ID != mod+"/lesson/l-adult" {
+	if len(pool) != 3 || len(lessons) != 1 || lessons[0].ID != mod+"/lesson/l-adult" {
 		t.Errorf("an adult gets %d tasks and %v", len(pool), lessons)
 	}
 	pool, lessons = m.ForAge("under_13")
-	if len(pool) != 5 || len(lessons) != 1 || lessons[0].ID != mod+"/lesson/l-child" {
+	if len(pool) != 4 || len(lessons) != 1 || lessons[0].ID != mod+"/lesson/l-child" {
 		t.Errorf("a child gets %d tasks and %v", len(pool), lessons)
 	}
 }
@@ -217,11 +212,6 @@ func TestTranslateRefuses(t *testing.T) {
 			task := cv.Tasks["t-beside"]
 			task.Items[0].AnswerSlots[0].Check.Kind = "spoken"
 			cv.Tasks["t-beside"] = task
-		},
-		"a rubric beside a verdict": func(cv *formatv0.CanonicalView) {
-			task := cv.Tasks["t-rubric"]
-			task.Items[0].AnswerSlots = append(task.Items[0].AnswerSlots, formatv0.AnswerSlot{Check: formatv0.Check{Kind: formatv0.CheckKindNumber}})
-			cv.Tasks["t-rubric"] = task
 		},
 		"a template with no instance": func(cv *formatv0.CanonicalView) { cv.Instances = nil },
 		"a skill with no area":        func(cv *formatv0.CanonicalView) { delete(cv.SkillAreas, "b") },
@@ -362,17 +352,17 @@ func gzipped(t *testing.T, data []byte) []byte {
 // An index is read by the places of its members whatever its version; an entry is given only if
 // the bench reads its version in a release: the current one, the one before it, or 0.4 of the pin.
 func TestIndex(t *testing.T) {
-	data := `{"module_format_version":"0.7","modules":{"a/b":{"0.1.0":{"module_format_version":"0.4","package_digest":"sha256:00","release":"v0.1.0","added":"later"},"0.1.1":{"module_format_version":"0.5","package_digest":"sha256:03","release":"v0.1.1"},"0.1.2":{"module_format_version":"0.6","package_digest":"sha256:05","release":"v0.1.2"},"0.2.0":{"module_format_version":"0.7","package_digest":"sha256:01","release":"v0.2.0"},"0.0.8":{"module_format_version":"0.3","package_digest":"sha256:04","release":"v0.0.8"},"0.0.9":{"module_format_version":"0.4","package_digest":"sha256:02","release":"v0.0.9","withdrawn":"wrong_key"}}}}`
+	data := `{"module_format_version":"0.7","modules":{"a/b":{"0.1.0":{"module_format_version":"0.4","package_digest":"sha256:00","release":"v0.1.0","added":"later"},"0.1.1":{"module_format_version":"0.5","package_digest":"sha256:03","release":"v0.1.1"},"0.1.3":{"module_format_version":"0.7","package_digest":"sha256:06","release":"v0.1.3"},"0.1.2":{"module_format_version":"0.6","package_digest":"sha256:05","release":"v0.1.2"},"0.2.0":{"module_format_version":"0.8","package_digest":"sha256:01","release":"v0.2.0"},"0.0.8":{"module_format_version":"0.3","package_digest":"sha256:04","release":"v0.0.8"},"0.0.9":{"module_format_version":"0.4","package_digest":"sha256:02","release":"v0.0.9","withdrawn":"wrong_key"}}}}`
 	idx, err := ReadIndex([]byte(data), digest(data))
 	if err != nil {
 		t.Fatalf("ReadIndex of an index of a later version: %v", err)
 	}
-	for v, release := range map[formatv0.ModuleVersion]formatv0.Release{"0.1.0": "v0.1.0", "0.1.1": "v0.1.1", "0.1.2": "v0.1.2"} {
+	for v, release := range map[formatv0.ModuleVersion]formatv0.Release{"0.1.0": "v0.1.0", "0.1.2": "v0.1.2", "0.1.3": "v0.1.3"} {
 		if e, err := Entry(idx, "a/b", v); err != nil || e.Release != release {
 			t.Errorf("Entry of %s: %v, %v", v, e, err)
 		}
 	}
-	for _, v := range []formatv0.ModuleVersion{"0.2.0", "0.0.8"} {
+	for _, v := range []formatv0.ModuleVersion{"0.2.0", "0.1.1", "0.0.8"} {
 		if _, err := Entry(idx, "a/b", v); !errors.Is(err, ErrFormat) {
 			t.Errorf("Entry of %s, of a format outside the releases': %v", v, err)
 		}
@@ -414,7 +404,7 @@ func TestReadFiles(t *testing.T) {
 		inventory, server = files(t, v, nil)
 		return inventory, server, &formatv0.Entry{ModuleFormatVersion: version, PackageDigest: Digest(inventory)}
 	}
-	previousInventory, previousServer, previous := in("0.5")
+	previousInventory, previousServer, previous := in("0.6")
 	pinnedInventory, pinnedServer, pinned := in("0.4")
 	for name, c := range map[string]struct {
 		inventory, server []byte
@@ -430,7 +420,7 @@ func TestReadFiles(t *testing.T) {
 			t.Fatalf("ReadFiles of %s package: %v", name, err)
 		}
 	}
-	laterInventory, laterServer, later := in("0.7")
+	laterInventory, laterServer, later := in("0.8")
 	olderInventory, olderServer, older := in("0.3")
 	otherServer := []byte(string(server) + " ")
 	for name, c := range map[string]struct {
@@ -440,7 +430,7 @@ func TestReadFiles(t *testing.T) {
 		inv               bool
 	}{
 		"another digest":                 {inventory, server, &formatv0.Entry{ModuleFormatVersion: Format, PackageDigest: Digest([]byte("x"))}, ErrDigest, false},
-		"another format in the entry":    {inventory, server, &formatv0.Entry{ModuleFormatVersion: "0.5", PackageDigest: Digest(inventory)}, ErrIdentity, true},
+		"another format in the entry":    {inventory, server, &formatv0.Entry{ModuleFormatVersion: "0.6", PackageDigest: Digest(inventory)}, ErrIdentity, true},
 		"a build's of a later format":    {laterInventory, laterServer, nil, ErrFormat, true},
 		"a build's of the format before": {previousInventory, previousServer, nil, ErrFormat, true},
 		"a build's of the pinned format": {pinnedInventory, pinnedServer, nil, ErrFormat, true},

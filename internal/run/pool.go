@@ -124,9 +124,6 @@ func (r *Run) pool(at int64) (*Pool, error) {
 			if err != nil {
 				return nil, err
 			}
-			if t.Rubric {
-				continue
-			}
 			var on []string
 			in, all, sum := 0, 0, 0.0
 			for k, it := range c.Task.Items {
@@ -196,7 +193,7 @@ func (r *Run) pool(at int64) (*Pool, error) {
 // forgetting —, the best task on it, as a repetition; otherwise the task with the largest share of
 // items with P* in the corridor, the mean P* nearest learner.Mastery among equal shares, with the
 // exceptions the rule has for a task whose solution went to the device. When the pool gives no such
-// task — tasks with a rubric, lessons, or nothing —, the engine chooses: the ceiling is a ceiling of
+// task — lessons, or nothing —, the engine chooses: the ceiling is a ceiling of
 // P*, and where there is no P* it is the engine.
 func (r *Run) ceiling(in engine.Input, p *Pool) (engine.Choice, error) {
 	switch {

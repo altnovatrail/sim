@@ -24,30 +24,27 @@ func modules(t *testing.T) map[string]*pack.Module {
 	return ms
 }
 
-// kinds counts the kinds of check of a module's cells, and its tasks with a rubric apart.
-func kinds(m *pack.Module) (map[learnermodel.CheckKind]int, int) {
-	out, rubrics := map[learnermodel.CheckKind]int{}, 0
+// kinds counts the kinds of check of a module's cells.
+func kinds(m *pack.Module) map[learnermodel.CheckKind]int {
+	out := map[learnermodel.CheckKind]int{}
 	for _, task := range m.Tasks {
-		if task.Rubric {
-			rubrics++
-		}
 		for _, it := range task.Candidate.Task.Items {
 			for _, s := range it.Slots {
 				out[s.Check]++
 			}
 		}
 	}
-	return out, rubrics
+	return out
 }
 
 // The synthetic packages have the shape the bench runs on: a sheet with a choice, numbers, a
 // predicate and a time, and leading questions, over three bands of grades 1–6; a workbook of one
-// band of grade 3 with pages of up to ten lines; essays with a rubric and no grades; and a skill of
-// the sheet that rests on the anchor skill a skill of the workbook teaches.
+// band of grade 3 with pages of up to ten lines; and a skill of the sheet that rests on the anchor
+// skill a skill of the workbook teaches.
 func TestShape(t *testing.T) {
 	ms := modules(t)
-	sheet, workbook, essays := ms[Sheet], ms[Workbook], ms[Essays]
-	if k, _ := kinds(sheet); k[learnermodel.CheckKindChoice] == 0 || k[learnermodel.CheckKindNumber] == 0 || k[learnermodel.CheckKindPredicate] == 0 || k[learnermodel.CheckKindTime] == 0 {
+	sheet, workbook := ms[Sheet], ms[Workbook]
+	if k := kinds(sheet); k[learnermodel.CheckKindChoice] == 0 || k[learnermodel.CheckKindNumber] == 0 || k[learnermodel.CheckKindPredicate] == 0 || k[learnermodel.CheckKindTime] == 0 {
 		t.Errorf("the sheet has the kinds %v", k)
 	}
 	if !slices.ContainsFunc(sheet.Tasks, func(t pack.Task) bool { return t.Leading }) {
@@ -69,9 +66,6 @@ func TestShape(t *testing.T) {
 	if longest != 10 {
 		t.Errorf("the workbook's longest page has %d lines, want 10", longest)
 	}
-	if k, rubrics := kinds(essays); rubrics == 0 || k[learnermodel.CheckKindChoice] == 0 || k[learnermodel.CheckKindUnspecified] != 0 {
-		t.Errorf("the essays have the kinds %v and %d tasks with a rubric", k, rubrics)
-	}
 	for id := range ms {
 		if !IsSynthetic(id) {
 			t.Errorf("%s is not named synthetic", id)
@@ -80,18 +74,10 @@ func TestShape(t *testing.T) {
 	if IsSynthetic("novatrail/olympiad-math") {
 		t.Error("a published module is named synthetic")
 	}
-	for _, b := range essays.Graph.Bands {
-		if len(b.Grades) != 0 {
-			t.Errorf("the essays' band %s names grades", b.ID)
-		}
-	}
 	rests := slices.ContainsFunc(sheet.Graph.Skills, func(s learnermodel.Skill) bool { return slices.Contains(s.Prerequisites, Anchor) })
 	teaches := slices.ContainsFunc(workbook.Graph.Skills, func(s learnermodel.Skill) bool { return slices.Contains(s.Teaches, Anchor) })
 	if !rests || !teaches {
 		t.Errorf("the anchor: the sheet rests on it %v, the workbook teaches it %v", rests, teaches)
-	}
-	if pool, _ := essays.ForAge("under_13"); len(pool) != len(essays.Tasks)-1 {
-		t.Errorf("a child gets %d tasks of the synthetic essays, want all but the one for adults", len(pool))
 	}
 }
 
@@ -126,7 +112,6 @@ func TestRuns(t *testing.T) {
 			{"G0", run.Maths, []*pack.Module{ms[Sheet]}},
 			{"G0", run.Maths, []*pack.Module{ms[Workbook]}},
 			{"A-linked", run.Maths, []*pack.Module{ms[Sheet], ms[Workbook]}},
-			{"E-base", run.Essays, []*pack.Module{ms[Essays]}},
 		} {
 			rec := runOf(t, c.population, n, c.limit, c.mods...)
 			for _, b := range invariant.Check(rec) {

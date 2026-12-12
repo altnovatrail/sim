@@ -211,8 +211,8 @@ func TestJudge(t *testing.T) {
 	}
 	// A graph the candidate names in equal_on and the runs have no cell of fails the check "neutral".
 	stdout.Reset()
-	absent := write("absent.json", `{"criterion":"model","base":"base.jsonl","candidates":[{"name":"same","file":"base.jsonl","equal_on":["novatrail/english-essays"]}]}`)
-	if got := run([]string{"judge", absent}, &stdout, &stderr); got != 0 || !strings.Contains(stdout.String(), "fails neutral novatrail/english-essays all") {
+	absent := write("absent.json", `{"criterion":"model","base":"base.jsonl","candidates":[{"name":"same","file":"base.jsonl","equal_on":["example/absent"]}]}`)
+	if got := run([]string{"judge", absent}, &stdout, &stderr); got != 0 || !strings.Contains(stdout.String(), "fails neutral example/absent all") {
 		t.Errorf("sim judge of a graph the runs do not have = %d:\n%s", got, stdout.String())
 	}
 	// The judgement model-fair-1 goes by the target its file names, M11.same, and no other judgement

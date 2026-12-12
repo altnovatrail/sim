@@ -92,7 +92,7 @@ func (a Assumptions) validate() error {
 	if !(a.LevelCorrelation >= -1 && a.LevelCorrelation <= 1) {
 		return fmt.Errorf("%w: a correlation of %v", ErrAssumptions, a.LevelCorrelation)
 	}
-	for _, c := range []float64{a.ErrorChance, a.BadDayChance, a.RepeatChance, a.AbandonChance, a.LeaveChance} {
+	for _, c := range []float64{a.ErrorChance, a.BadDayChance, a.RepeatChance, a.AbandonChance} {
 		if !(c >= 0 && c <= 1) {
 			return fmt.Errorf("%w: a chance of %v", ErrAssumptions, c)
 		}

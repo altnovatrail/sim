@@ -31,15 +31,13 @@ func Note(rec *run.Record) Sums {
 				continue
 			}
 			for i, o := range st.Obs {
-				if o != nil { // a task with a rubric has no items to read, and is a link all the same
-					if failed {
-						for _, it := range o.Items {
-							s.add("E6.next.sum", it.PGiven)
-							s.add("E6.next.items", 1)
-						}
+				if failed {
+					for _, it := range o.Items {
+						s.add("E6.next.sum", it.PGiven)
+						s.add("E6.next.items", 1)
 					}
-					shares(s, "E6.lesson", o.Items)
 				}
+				shares(s, "E6.lesson", o.Items)
 				failed = i < len(st.Results) && slices.ContainsFunc(st.Results[i], func(r engine.SkillResult) bool {
 					return slices.Contains(skills, r.Skill) && invariant.Failed(r)
 				})

@@ -105,9 +105,6 @@ type Assumptions struct {
 	// ExplainLift makes the explanations and the worked examples of a lesson teach: at its first
 	// pass, the offsets of its skills grow by that much (L-explain).
 	ExplainLift float64
-	// LeaveChance is the chance that an attempt of a task with a rubric is left, closed "left", one
-	// fraction of the place attempts each such attempt (E-leave).
-	LeaveChance float64
 	// Grade fixes the learner's grade, the one the model starts by, among those its modules name, in
 	// place of the grade drawn from params; the draw is still made, so that params goes on in its
 	// order. Zero leaves the grade drawn (D-).

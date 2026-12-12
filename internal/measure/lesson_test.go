@@ -47,7 +47,7 @@ func TestNote(t *testing.T) {
 	back := run.Step{Input: in, Choice: engine.Choice{Kind: engine.ChoiceLesson, ID: "m/lesson/x", Reason: engine.ReasonOpenRun}, Resumed: true, Pass: &learner.Pass{}}
 	o2, r2 := link("s", false, 0.97, 0.6)
 	o3, r3 := link("s", false, 0.72)
-	back.Obs, back.Results = []*run.Obs{o2, nil, o3}, [][]engine.SkillResult{r2, nil, r3}
+	back.Obs, back.Results = []*run.Obs{o2, o3}, [][]engine.SkillResult{r2, r3}
 	after := taskStep(0, "s", false, nil) // a task after the pass is no consolidation in a lesson
 	after.Obs = []*run.Obs{{Items: []run.ItemObs{{PGiven: 0.1}}}}
 	s := Note(&run.Record{Steps: []run.Step{lesson, consolidation, back, after}})
@@ -69,10 +69,10 @@ func TestNote(t *testing.T) {
 // that does not fail, or fails on a skill not of the lesson, gives no next link; and a run with no
 // lesson reads nothing.
 func TestNoteNothing(t *testing.T) {
-	rubric := run.Step{Input: lessonInput(learnermodel.AssessabilityRubric), Choice: engine.Choice{Kind: engine.ChoiceLesson, ID: "m/lesson/x"}, Pass: &learner.Pass{}}
+	none := run.Step{Input: lessonInput(learnermodel.AssessabilityNone), Choice: engine.Choice{Kind: engine.ChoiceLesson, ID: "m/lesson/x"}, Pass: &learner.Pass{}}
 	o, r := link("s", false, 0.7)
-	rubric.Obs, rubric.Results = []*run.Obs{o}, [][]engine.SkillResult{r}
-	if s := Note(&run.Record{Steps: []run.Step{rubric}}); len(s) != 0 {
+	none.Obs, none.Results = []*run.Obs{o}, [][]engine.SkillResult{r}
+	if s := Note(&run.Record{Steps: []run.Step{none}}); len(s) != 0 {
 		t.Errorf("a lesson without a verdict: %v", s)
 	}
 	for _, failedOn := range []string{"", "other"} {
@@ -87,16 +87,6 @@ func TestNoteNothing(t *testing.T) {
 		if s["E6.next.items"] != 0 || s["E6.lesson.items"] != 2 || s["E6.passes"] != 1 {
 			t.Errorf("failed on %q: %v", failedOn, s)
 		}
-	}
-	// A task with a rubric after a failed link is the next link, though it has no items to read; the
-	// link after it is not.
-	st := run.Step{Input: lessonInput(learnermodel.AssessabilityVerdict), Choice: engine.Choice{Kind: engine.ChoiceLesson, ID: "m/lesson/x"}, Pass: &learner.Pass{}}
-	o1, r1 := link("s", true, 0.7)
-	_, r2 := link("s", false)
-	o3, r3 := link("s", false, 0.8)
-	st.Obs, st.Results = []*run.Obs{o1, nil, o3}, [][]engine.SkillResult{r1, r2, r3}
-	if s := Note(&run.Record{Steps: []run.Step{st}}); s["E6.next.items"] != 0 || s["E6.lesson.items"] != 2 {
-		t.Errorf("a link with a rubric after the failure: %v", s)
 	}
 	if s := Note(&run.Record{Steps: []run.Step{taskStep(0, "s", false, nil)}}); len(s) != 0 {
 		t.Errorf("a run with no lesson: %v", s)
