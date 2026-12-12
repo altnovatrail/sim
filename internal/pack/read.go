@@ -21,7 +21,7 @@ import (
 // Format is the version of the module format the bench reads in a package a build wrote, the
 // version of the format text it is built on: while the format is v0, the platform reads only the
 // current version, the one module-kit builds.
-const Format formatv0.ModuleFormatVersion = "0.6"
+const Format formatv0.ModuleFormatVersion = "0.7"
 
 // releases are the versions of the format the bench reads in a published release, through the
 // chain of digests from its index: the current one; the one before it, so that the pin can stand on
@@ -30,7 +30,7 @@ const Format formatv0.ModuleFormatVersion = "0.6"
 // read the new packages first, and the pin can follow that release only after it. The gate of
 // modules reads a published version of an earlier one only by the places every version keeps, as a
 // transition.
-var releases = []formatv0.ModuleFormatVersion{"0.4", "0.5", Format}
+var releases = []formatv0.ModuleFormatVersion{"0.4", "0.6", Format}
 
 // ErrDigest is a file whose SHA-256 is not the one the chain of digests names.
 var ErrDigest = errors.New("pack: a digest does not match")

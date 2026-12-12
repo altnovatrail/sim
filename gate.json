@@ -2,13 +2,13 @@
   "libraries": {
     "github.com/altnovatrail/engine": {
       "repository": "altnovatrail/engine",
-      "commit": "8b08ae6584291ce918973d7638c5c24a2b4aab3c",
+      "commit": "9708931b551aff025fc46c0f0cb1d53f5c07cb71",
       "version": ""
     },
     "github.com/altnovatrail/learner-model": {
       "repository": "altnovatrail/learner-model",
-      "commit": "63e4d014f40216e9e6c612528c4d73d4e46cbb5a",
-      "version": "v0.1.23"
+      "commit": "172f11d7a307d25cc903f16c4310e677b9125210",
+      "version": "v0.1.24"
     }
   },
   "modules": {

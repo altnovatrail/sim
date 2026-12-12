@@ -203,7 +203,7 @@ func TestChanges(t *testing.T) {
 			t.Errorf("a package of a build of the previous version of the format, against the index %v: %v", in != nil, err)
 		}
 	}
-	newer := edited(t, o, "newer", nil, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.7" })
+	newer := edited(t, o, "newer", nil, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.8" })
 	if got, err := Changes(idx, pub, []Package{newer}); err != nil || got[0].State != Transition || got[0].Read != nil {
 		t.Errorf("a transition of the format: %+v, %v", got, err)
 	}

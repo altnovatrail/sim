@@ -352,17 +352,17 @@ func gzipped(t *testing.T, data []byte) []byte {
 // An index is read by the places of its members whatever its version; an entry is given only if
 // the bench reads its version in a release: the current one, the one before it, or 0.4 of the pin.
 func TestIndex(t *testing.T) {
-	data := `{"module_format_version":"0.7","modules":{"a/b":{"0.1.0":{"module_format_version":"0.4","package_digest":"sha256:00","release":"v0.1.0","added":"later"},"0.1.1":{"module_format_version":"0.5","package_digest":"sha256:03","release":"v0.1.1"},"0.1.2":{"module_format_version":"0.6","package_digest":"sha256:05","release":"v0.1.2"},"0.2.0":{"module_format_version":"0.7","package_digest":"sha256:01","release":"v0.2.0"},"0.0.8":{"module_format_version":"0.3","package_digest":"sha256:04","release":"v0.0.8"},"0.0.9":{"module_format_version":"0.4","package_digest":"sha256:02","release":"v0.0.9","withdrawn":"wrong_key"}}}}`
+	data := `{"module_format_version":"0.7","modules":{"a/b":{"0.1.0":{"module_format_version":"0.4","package_digest":"sha256:00","release":"v0.1.0","added":"later"},"0.1.1":{"module_format_version":"0.5","package_digest":"sha256:03","release":"v0.1.1"},"0.1.3":{"module_format_version":"0.7","package_digest":"sha256:06","release":"v0.1.3"},"0.1.2":{"module_format_version":"0.6","package_digest":"sha256:05","release":"v0.1.2"},"0.2.0":{"module_format_version":"0.8","package_digest":"sha256:01","release":"v0.2.0"},"0.0.8":{"module_format_version":"0.3","package_digest":"sha256:04","release":"v0.0.8"},"0.0.9":{"module_format_version":"0.4","package_digest":"sha256:02","release":"v0.0.9","withdrawn":"wrong_key"}}}}`
 	idx, err := ReadIndex([]byte(data), digest(data))
 	if err != nil {
 		t.Fatalf("ReadIndex of an index of a later version: %v", err)
 	}
-	for v, release := range map[formatv0.ModuleVersion]formatv0.Release{"0.1.0": "v0.1.0", "0.1.1": "v0.1.1", "0.1.2": "v0.1.2"} {
+	for v, release := range map[formatv0.ModuleVersion]formatv0.Release{"0.1.0": "v0.1.0", "0.1.2": "v0.1.2", "0.1.3": "v0.1.3"} {
 		if e, err := Entry(idx, "a/b", v); err != nil || e.Release != release {
 			t.Errorf("Entry of %s: %v, %v", v, e, err)
 		}
 	}
-	for _, v := range []formatv0.ModuleVersion{"0.2.0", "0.0.8"} {
+	for _, v := range []formatv0.ModuleVersion{"0.2.0", "0.1.1", "0.0.8"} {
 		if _, err := Entry(idx, "a/b", v); !errors.Is(err, ErrFormat) {
 			t.Errorf("Entry of %s, of a format outside the releases': %v", v, err)
 		}
@@ -404,7 +404,7 @@ func TestReadFiles(t *testing.T) {
 		inventory, server = files(t, v, nil)
 		return inventory, server, &formatv0.Entry{ModuleFormatVersion: version, PackageDigest: Digest(inventory)}
 	}
-	previousInventory, previousServer, previous := in("0.5")
+	previousInventory, previousServer, previous := in("0.6")
 	pinnedInventory, pinnedServer, pinned := in("0.4")
 	for name, c := range map[string]struct {
 		inventory, server []byte
@@ -420,7 +420,7 @@ func TestReadFiles(t *testing.T) {
 			t.Fatalf("ReadFiles of %s package: %v", name, err)
 		}
 	}
-	laterInventory, laterServer, later := in("0.7")
+	laterInventory, laterServer, later := in("0.8")
 	olderInventory, olderServer, older := in("0.3")
 	otherServer := []byte(string(server) + " ")
 	for name, c := range map[string]struct {
@@ -430,7 +430,7 @@ func TestReadFiles(t *testing.T) {
 		inv               bool
 	}{
 		"another digest":                 {inventory, server, &formatv0.Entry{ModuleFormatVersion: Format, PackageDigest: Digest([]byte("x"))}, ErrDigest, false},
-		"another format in the entry":    {inventory, server, &formatv0.Entry{ModuleFormatVersion: "0.5", PackageDigest: Digest(inventory)}, ErrIdentity, true},
+		"another format in the entry":    {inventory, server, &formatv0.Entry{ModuleFormatVersion: "0.6", PackageDigest: Digest(inventory)}, ErrIdentity, true},
 		"a build's of a later format":    {laterInventory, laterServer, nil, ErrFormat, true},
 		"a build's of the format before": {previousInventory, previousServer, nil, ErrFormat, true},
 		"a build's of the pinned format": {pinnedInventory, pinnedServer, nil, ErrFormat, true},
