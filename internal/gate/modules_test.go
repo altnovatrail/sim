@@ -203,13 +203,13 @@ func TestChanges(t *testing.T) {
 			t.Errorf("a package of a build of the version of the pin, against the index %v: %v", in != nil, err)
 		}
 	}
-	before := edited(t, o, "before", func(cv *formatv0.CanonicalView) { cv.Manifest.ModuleFormatVersion = "0.7" }, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.7" })
+	before := edited(t, o, "before", func(cv *formatv0.CanonicalView) { cv.Manifest.ModuleFormatVersion = "0.8" }, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.8" })
 	for _, in := range []*formatv0.ModuleIndex{nil, idx} {
 		if _, err := Changes(in, pub, []Package{before}); !errors.Is(err, pack.ErrFormat) {
 			t.Errorf("a package of a build of the version before pack.Format, against the index %v: %v", in != nil, err)
 		}
 	}
-	newer := edited(t, o, "newer", nil, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.9" })
+	newer := edited(t, o, "newer", nil, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.10" })
 	if got, err := Changes(idx, pub, []Package{newer}); err != nil || got[0].State != Transition || got[0].Read != nil {
 		t.Errorf("a transition of the format: %+v, %v", got, err)
 	}
