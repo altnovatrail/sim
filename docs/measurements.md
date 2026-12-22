@@ -80,13 +80,15 @@ How `sim` keeps the tokens that the move to `spec` v0.16.3 and the translation o
 | `-workspaces-sim` — epic E9, and the end of E7's last task with the laying out of E9 | 2026-11-14T15:27 … 2026-11-15T00:31 | 7 | 685 / 227 | 182.2 / 81.8 | 1 | $57.76 |
 | `-workspaces-sim` — epic E11, and the end of E9's last task | 2026-11-15T00:31 … 2026-11-16T01:37 | 5 | 255 / 87 | 153.3 / 70.3 | 0 | $18.71 |
 | `-workspaces-sim` — epic E12: its first task up to its archive, and the end of E11's last task with the laying out of E12 | 2026-11-16T01:37 … 2026-11-16T02:11 | 2 | 75 / 0 | 112.0 / — | 0 | $3.69 |
+| `-workspaces-sim` — epic E10 with the tasks outside it, up to its archive | 2026-11-16T02:11 … 2026-12-22T22:30 | 29 | 1,840 / 623 | 137.1 / 73.9 | 2 | $141.11 |
 
 - The context of a main call fell from 325.5 to 180.3 thousand, −45%; by session it was 178.0, 153.4, 128.8 and 109.5 in its four tasks in turn, while the documents a session reads became English, one task at a time. A subagent's rose from 79.5 to 105.0: here the subagents were translators and blind readers, each of which reads the glossary of spec's `docs/concepts.md` and the rules of translation. Three of the seven sessions, of one, one and five calls, ran no task.
 - The windows differ in work: E2–E5 with code, runs and judgements against the move to a tag and the translation of `docs/`. The comparison by sessions after the task is spec's work.
 - The window of E5, measured in its last task, opens after the commit of the base on `learner-model` v0.1.6 and before 4113692, which laid E5 out, and ends at 02:34, while that task still ran: its last calls are not in the row. It holds the window of the move and the translation above: the same report run again on that window gives 7 sessions and $60.32, so the tasks of the epic itself took 9 sessions and about $82. The context of a main call, 179.4 thousand, is the same as there, 180.3, against 325.5 before them.
 - The window of E7, measured in its last task, opens where that of E5 ended, so it holds the end of E5's last task and the laying out of E7, which ran in that task's session; it ends at 15:27, while E7's last task still ran, and its last calls are not in it. The context of a main call, 172.5 thousand, is near that of E5, 179.4; the cost is about $5 a session, against about $9 in E5. E7 had less to read and write: one change of code, the set of confirmation by the judgement, one decisive run, that of the judgement of `engine-lesson-1` (measurements 1.3), and the base on the release of the chosen not done, `[-]`.
 - The window of E9, measured in its last task, opens where that of E7 ended, so it holds the end of E7's last task, $5.77, and the laying out of E9, a session of its own, $6.28; it ends at 00:31, while E9's last task still ran, and its last calls are not in it. By session: the criterion of fairness $9.55, the populations and the measure $18.13, the constraint of fairness in the criteria and the tag $7.76, the run of the base $8.20, so the four tasks took $43.64. The populations, the measure and the evaluation in code with their tests took the most — 201 calls and 77 of subagents —, and the context of a main call, 182.2 thousand, is near that of E5 and E7.
-- The window of E11, measured in its last task, opens where that of E9 ended, so it holds the end of E9's last task with the discussion of judgement rounds by plan, $7.29, and two short sessions of `spec`'s orchestrator, $0.45; it ends at 01:37, while E11's last task still ran, and its last calls are not in it. By session: the move to `spec` v0.18.3 $6.62, the tables of `run/` $4.34 up to then, its review's subagents among them. No compaction; the context of a main call, 153.3 thousand, is the lowest of the epics, since neither task ran code or long runs.
+- The window of E11, measured in its last task, opens where that of E9 ended, so it holds the end of E9's last task with the discussion of judgement rounds by plan, $7.29, and two short sessions of `spec`'s orchestrator, $0.45; it ends at 01:37, while E11's last task still ran, and its last calls are not in it. By session: the move to `spec` v0.18.3 $6.62, the tables of `run/` $4.34 up to then, its review's subagents among them. No compaction; the context of a main call, 153.3 thousand, is the lowest of the epics up to then, since neither task ran code or long runs.
+- The window of E10 opens where that of E12 ended and closes on the day of its archive, over a month in which its judgement was deferred: most of its sessions are tasks outside the epic. Sessions of `spec`'s orchestrator in clones of `sim` for tasks across repositories are other projects' and not in it.
 
 ## 3. The paths of the targets
 
@@ -342,3 +344,18 @@ The ends of the goal, of 2,000 learners a cell, with the answers they came at:
 | `TD-grade5` | 197: from 2 to 194, the quartiles 103, 130 and 154 | 0 | 38: from 168 to 198 |
 
 On olympiad maths alone a learner of grade 1 has no skill of the area within reach at the first choice, so `TD-grade1` runs with no goal. The empty preview of the other ends is a moment, not the area's end. Within a lesson, after its first answer, the preview of the area gave nothing for the learner 190 of `T-area`, and five skills again at the choice after the lesson; the ends after 1 and 4 answers are of that kind. Of three learners of `TD-grade3` whose goal ended by its result in a run that read the goal only between choices, after 6, 111 and 126 answers, the preview gave skills again a few choices later, and the one whose goal ended after 6 answers held no skill of olympiad maths mastered at the end of the run.
+
+## 5. The gate in the CI of modules
+
+### 5.1. The absolute thresholds of `E1`
+
+2026-11-09, before the thresholds of the gate in the CI of `modules` were chosen: 300 working learners a cell, `engine` v0.1.0, the published packages. The thresholds tried were absolute: the share of the issued items with P* below 0.50 at most 25 %, and the share in the corridor at least half of the pool's ceiling.
+
+| Cell | P* below 0.50 | The corridor | Half of the pool's ceiling |
+|---|---|---|---|
+| `G0`, olympiad maths | 52.7 % | 10.9 % | 37.6 % |
+| `G0`, school maths | 48.4 % | 19.0 % | 23.1 % |
+| `G2-half`, olympiad maths | 42.5 % | 11.3 % | 39.4 % |
+| `G2-half`, school maths | 23.9 % | 19.3 % | 34.3 % |
+
+The share below 0.50 kept within 25 % only on `G2-half` of school maths, and the corridor reached half of the ceiling in no cell.

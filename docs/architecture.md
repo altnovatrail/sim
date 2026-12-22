@@ -478,4 +478,5 @@ The engine's goal for the tutor — one area an adult sets, toward which the eng
 
 The records of the sources are in [sources.md](sources.md). The section stays because the archives of `docs/plan/` cite it. What stood here, by readings:
 - the gate in CI, 2026-11-07: the limits of GitHub — sources 2.3;
-- the seeds: `go.yaml.in/yaml/v4` — sources 2.4, AS 241 — sources 2.5.
+- the seeds: `go.yaml.in/yaml/v4` — sources 2.4, AS 241 — sources 2.5;
+- the synthetic packages, 2026-12-22: `github.com/santhosh-tekuri/jsonschema/v6` — sources 2.8.
