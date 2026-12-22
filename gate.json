@@ -28,7 +28,7 @@
     ]
   },
   "dependencies": {
-    "github.com/altnovatrail/spec": "v0.34.0"
+    "github.com/altnovatrail/spec": "v0.36.0"
   },
   "go": {
     "github.com/altnovatrail/engine": "1.27.3",
