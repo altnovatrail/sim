@@ -21,8 +21,8 @@ func TestGoalLine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	graph := []string{synthetic.Sheet, synthetic.Workbook}
-	mods := []*pack.Module{ms[synthetic.Sheet], ms[synthetic.Workbook]}
+	graph := []string{synthetic.Sheet, synthetic.ShortItems}
+	mods := []*pack.Module{ms[synthetic.Sheet], ms[synthetic.ShortItems]}
 	c := Config{Learners: 1, Set: seed.Working}
 	for _, name := range []string{population.GoalTwin, "T-area"} {
 		p, _ := population.Named(name)

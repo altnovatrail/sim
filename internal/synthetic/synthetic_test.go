@@ -38,12 +38,12 @@ func kinds(m *pack.Module) map[learnermodel.CheckKind]int {
 }
 
 // The synthetic packages have the shape the bench runs on: a sheet with a choice, numbers, a
-// predicate and a time, and leading questions, over three bands of grades 1–6; a workbook of one
-// band of grade 3 with pages of up to ten lines; and a skill of the sheet that rests on the anchor
-// skill a skill of the workbook teaches.
+// predicate and a time, and leading questions, over three bands of grades 1–6; short items of one
+// band of grade 3, in pages long enough for the time of a short item and up to ten; and a skill of
+// the sheet that rests on the anchor skill a skill of the short items teaches.
 func TestShape(t *testing.T) {
 	ms := modules(t)
-	sheet, workbook := ms[Sheet], ms[Workbook]
+	sheet, short := ms[Sheet], ms[ShortItems]
 	if k := kinds(sheet); k[learnermodel.CheckKindChoice] == 0 || k[learnermodel.CheckKindNumber] == 0 || k[learnermodel.CheckKindPredicate] == 0 || k[learnermodel.CheckKindTime] == 0 {
 		t.Errorf("the sheet has the kinds %v", k)
 	}
@@ -53,18 +53,18 @@ func TestShape(t *testing.T) {
 	if len(sheet.Graph.Bands) != 3 || !slices.Equal(sheet.Graph.Bands[2].Grades, []int32{5, 6}) {
 		t.Errorf("the sheet's bands %v", sheet.Graph.Bands)
 	}
-	if len(workbook.Graph.Bands) != 1 || !slices.Equal(workbook.Graph.Bands[0].Grades, []int32{3}) {
-		t.Errorf("the workbook's bands %v", workbook.Graph.Bands)
+	if len(short.Graph.Bands) != 1 || !slices.Equal(short.Graph.Bands[0].Grades, []int32{3}) {
+		t.Errorf("the bands of the short items %v", short.Graph.Bands)
 	}
 	longest := 0
-	for _, task := range workbook.Tasks {
-		if task.Canvas != "workbook" {
-			t.Errorf("%s is on %q", task.Candidate.Task.ID, task.Canvas)
+	for _, task := range short.Tasks {
+		if n := len(task.Candidate.Task.Items); n < learner.ShortItemsFrom {
+			t.Errorf("%s has %d items, too few for short ones", task.Candidate.Task.ID, n)
 		}
 		longest = max(longest, len(task.Candidate.Task.Items))
 	}
 	if longest != 10 {
-		t.Errorf("the workbook's longest page has %d lines, want 10", longest)
+		t.Errorf("the longest page has %d items, want 10", longest)
 	}
 	for id := range ms {
 		if !IsSynthetic(id) {
@@ -75,9 +75,9 @@ func TestShape(t *testing.T) {
 		t.Error("a published module is named synthetic")
 	}
 	rests := slices.ContainsFunc(sheet.Graph.Skills, func(s learnermodel.Skill) bool { return slices.Contains(s.Prerequisites, Anchor) })
-	teaches := slices.ContainsFunc(workbook.Graph.Skills, func(s learnermodel.Skill) bool { return slices.Contains(s.Teaches, Anchor) })
+	teaches := slices.ContainsFunc(short.Graph.Skills, func(s learnermodel.Skill) bool { return slices.Contains(s.Teaches, Anchor) })
 	if !rests || !teaches {
-		t.Errorf("the anchor: the sheet rests on it %v, the workbook teaches it %v", rests, teaches)
+		t.Errorf("the anchor: the sheet rests on it %v, the short items teach it %v", rests, teaches)
 	}
 }
 
@@ -98,8 +98,9 @@ func runOf(t *testing.T, population string, n int, limit run.Limit, mods ...*pac
 	return rec
 }
 
-// The base population runs on every synthetic package and on the sheet with the workbook, with the
-// invariants held; a learner of both reads the anchor skill, whose status the workbook decides.
+// The base population runs on every synthetic package and on the sheet with the short items, with
+// the invariants held; a learner of both reads the anchor skill, whose status the short items
+// decide.
 func TestRuns(t *testing.T) {
 	ms := modules(t)
 	anchors := map[learnermodel.AnchorStatus]int{}
@@ -110,8 +111,8 @@ func TestRuns(t *testing.T) {
 			mods       []*pack.Module
 		}{
 			{"G0", run.Maths, []*pack.Module{ms[Sheet]}},
-			{"G0", run.Maths, []*pack.Module{ms[Workbook]}},
-			{"A-linked", run.Maths, []*pack.Module{ms[Sheet], ms[Workbook]}},
+			{"G0", run.Maths, []*pack.Module{ms[ShortItems]}},
+			{"A-linked", run.Maths, []*pack.Module{ms[Sheet], ms[ShortItems]}},
 		} {
 			rec := runOf(t, c.population, n, c.limit, c.mods...)
 			for _, b := range invariant.Check(rec) {

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"reflect"
 	"slices"
 	"strconv"
 	"testing"
@@ -25,14 +26,13 @@ func ptr[T any](v T) *T { return &v }
 
 // view gives a canonical view of a small synthetic module: two bands, skills with a verdict, without
 // assessment and retired, a prerequisite from the module and an anchor skill; a task on a sheet with
-// a trap, a leading question and items of their own skills, one checked as a time, a task on a
-// workbook with a choice whose options stand in the check and a predicate, a choice whose options
-// stand beside the check, a template with three instances, and lessons; the
+// a trap, a leading question and items of their own skills, one checked as a time, a task whose one
+// item has two answer slots, a choice whose options stand in the check and a predicate, a choice
+// whose options stand beside the check, a template with three instances, and lessons; the
 // areas of the skills, one also named on its skill, and a reading list, which the bench does not
 // read. Synthetic, as every example in NovaTrail is.
 func view() *formatv0.CanonicalView {
 	sheet := formatv0.Canvas{Kind: formatv0.CanvasKindHandwritingSheet}
-	workbook := formatv0.Canvas{Kind: formatv0.CanvasKindWorkbook}
 	return &formatv0.CanonicalView{
 		Manifest: formatv0.Manifest{
 			ModuleFormatVersion: Format, ID: mod, Version: "0.1.0",
@@ -60,13 +60,12 @@ func view() *formatv0.CanonicalView {
 						AnswerSlots: []formatv0.AnswerSlot{{Check: formatv0.Check{Kind: formatv0.CheckKindTime}}}},
 				},
 			},
-			"t-workbook": {
-				ID: "t-workbook", Canvas: workbook, Band: "high", Difficulty: 1, AgeCategories: []formatv0.AgeCategory{"under_13"},
+			"t-two-slots": {
+				ID: "t-two-slots", Canvas: sheet, Band: "high", Difficulty: 1, AgeCategories: []formatv0.AgeCategory{"under_13"},
 				Skills: formatv0.Skills{Primary: []formatv0.SkillID{"b"}},
-				Items: []formatv0.Item{{Line: []formatv0.LinePart{
-					{Text: ptr(formatv0.Text("3"))},
-					{Check: &formatv0.WrittenCheck{Kind: formatv0.CheckKindChoice, Options: []formatv0.Text{"<", ">", "="}}},
-					{Check: &formatv0.WrittenCheck{Kind: formatv0.CheckKindPredicate}},
+				Items: []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{
+					{Check: formatv0.Check{Kind: formatv0.CheckKindChoice, Options: []formatv0.Text{"<", ">", "="}}},
+					{Check: formatv0.Check{Kind: formatv0.CheckKindPredicate}},
 				}}},
 			},
 			"t-beside": {
@@ -82,7 +81,7 @@ func view() *formatv0.CanonicalView {
 		Instances: map[formatv0.TaskID][]formatv0.Numbers{"t-template": {{"n": 1}, {"n": 2}, {"n": 3}}},
 		Lessons: map[formatv0.LessonID]formatv0.Lesson{
 			"l-child": {ID: "l-child", Skills: []formatv0.SkillID{"b"}, Segments: []formatv0.Segment{
-				{Explanation: []formatv0.ExplanationPart{{}}}, {Task: ptr(formatv0.TaskID("t-workbook"))},
+				{Explanation: []formatv0.ExplanationPart{{}}}, {Task: ptr(formatv0.TaskID("t-two-slots"))},
 			}},
 			"l-adult": {ID: "l-adult", Skills: []formatv0.SkillID{"a"}, AgeCategories: []formatv0.AgeCategory{"adult"},
 				Segments: []formatv0.Segment{{Task: ptr(formatv0.TaskID("t-sheet"))}}},
@@ -139,11 +138,11 @@ func TestTranslate(t *testing.T) {
 		t.Errorf("t-sheet: item 2 slots %v, a leading question %v", s, sheet.Leading)
 	}
 
-	wb, _ := m.Task(mod + "/task/t-workbook")
-	slots := wb.Candidate.Task.Items[0].Slots
+	two, _ := m.Task(mod + "/task/t-two-slots")
+	slots := two.Candidate.Task.Items[0].Slots
 	want := []learnermodel.Slot{{Check: learnermodel.CheckKindChoice, Options: 3, HasOptions: true}, {Check: learnermodel.CheckKindPredicate}}
-	if !slices.Equal(slots, want) || wb.Canvas != formatv0.CanvasKindWorkbook {
-		t.Errorf("t-workbook: slots %v, canvas %q", slots, wb.Canvas)
+	if !slices.Equal(slots, want) || two.Canvas != formatv0.CanvasKindHandwritingSheet {
+		t.Errorf("t-two-slots: slots %v, canvas %q", slots, two.Canvas)
 	}
 	beside, _ := m.Task(mod + "/task/t-beside")
 	if s := beside.Candidate.Task.Items[0].Slots[0]; s.Options != 2 || !s.HasOptions {
@@ -352,17 +351,17 @@ func gzipped(t *testing.T, data []byte) []byte {
 // An index is read by the places of its members whatever its version; an entry is given only if
 // the bench reads its version in a release: the current one, the one before it, or 0.4 of the pin.
 func TestIndex(t *testing.T) {
-	data := `{"module_format_version":"0.11","modules":{"a/b":{"0.1.0":{"module_format_version":"0.4","package_digest":"sha256:00","release":"v0.1.0","added":"later"},"0.1.1":{"module_format_version":"0.5","package_digest":"sha256:03","release":"v0.1.1"},"0.1.3":{"module_format_version":"0.7","package_digest":"sha256:06","release":"v0.1.3"},"0.1.2":{"module_format_version":"0.6","package_digest":"sha256:05","release":"v0.1.2"},"0.2.0":{"module_format_version":"0.8","package_digest":"sha256:01","release":"v0.2.0"},"0.2.1":{"module_format_version":"0.9","package_digest":"sha256:07","release":"v0.2.1"},"0.3.0":{"module_format_version":"0.10","package_digest":"sha256:08","release":"v0.3.0"},"0.3.1":{"module_format_version":"0.11","package_digest":"sha256:09","release":"v0.3.1"},"0.0.8":{"module_format_version":"0.3","package_digest":"sha256:04","release":"v0.0.8"},"0.0.9":{"module_format_version":"0.4","package_digest":"sha256:02","release":"v0.0.9","withdrawn":"wrong_key"}}}}`
+	data := `{"module_format_version":"0.12","modules":{"a/b":{"0.1.0":{"module_format_version":"0.4","package_digest":"sha256:00","release":"v0.1.0","added":"later"},"0.1.1":{"module_format_version":"0.5","package_digest":"sha256:03","release":"v0.1.1"},"0.1.3":{"module_format_version":"0.7","package_digest":"sha256:06","release":"v0.1.3"},"0.1.2":{"module_format_version":"0.6","package_digest":"sha256:05","release":"v0.1.2"},"0.2.0":{"module_format_version":"0.8","package_digest":"sha256:01","release":"v0.2.0"},"0.2.1":{"module_format_version":"0.9","package_digest":"sha256:07","release":"v0.2.1"},"0.3.0":{"module_format_version":"0.10","package_digest":"sha256:08","release":"v0.3.0"},"0.3.1":{"module_format_version":"0.11","package_digest":"sha256:09","release":"v0.3.1"},"0.3.2":{"module_format_version":"0.12","package_digest":"sha256:0a","release":"v0.3.2"},"0.0.8":{"module_format_version":"0.3","package_digest":"sha256:04","release":"v0.0.8"},"0.0.9":{"module_format_version":"0.4","package_digest":"sha256:02","release":"v0.0.9","withdrawn":"wrong_key"}}}}`
 	idx, err := ReadIndex([]byte(data), digest(data))
 	if err != nil {
 		t.Fatalf("ReadIndex of an index of a later version: %v", err)
 	}
-	for v, release := range map[formatv0.ModuleVersion]formatv0.Release{"0.1.0": "v0.1.0", "0.2.1": "v0.2.1", "0.3.0": "v0.3.0"} {
+	for v, release := range map[formatv0.ModuleVersion]formatv0.Release{"0.1.0": "v0.1.0", "0.3.0": "v0.3.0", "0.3.1": "v0.3.1"} {
 		if e, err := Entry(idx, "a/b", v); err != nil || e.Release != release {
 			t.Errorf("Entry of %s: %v, %v", v, e, err)
 		}
 	}
-	for _, v := range []formatv0.ModuleVersion{"0.3.1", "0.2.0", "0.1.3", "0.1.2", "0.1.1", "0.0.8"} {
+	for _, v := range []formatv0.ModuleVersion{"0.3.2", "0.2.1", "0.2.0", "0.1.3", "0.1.2", "0.1.1", "0.0.8"} {
 		if _, err := Entry(idx, "a/b", v); !errors.Is(err, ErrFormat) {
 			t.Errorf("Entry of %s, of a format outside the releases': %v", v, err)
 		}
@@ -404,7 +403,7 @@ func TestReadFiles(t *testing.T) {
 		inventory, server = files(t, v, nil)
 		return inventory, server, &formatv0.Entry{ModuleFormatVersion: version, PackageDigest: Digest(inventory)}
 	}
-	previousInventory, previousServer, previous := in("0.9")
+	previousInventory, previousServer, previous := in("0.10")
 	pinnedInventory, pinnedServer, pinned := in("0.4")
 	for name, c := range map[string]struct {
 		inventory, server []byte
@@ -420,7 +419,7 @@ func TestReadFiles(t *testing.T) {
 			t.Fatalf("ReadFiles of %s package: %v", name, err)
 		}
 	}
-	laterInventory, laterServer, later := in("0.11")
+	laterInventory, laterServer, later := in("0.12")
 	olderInventory, olderServer, older := in("0.3")
 	otherServer := []byte(string(server) + " ")
 	for name, c := range map[string]struct {
@@ -430,7 +429,7 @@ func TestReadFiles(t *testing.T) {
 		inv               bool
 	}{
 		"another digest":                 {inventory, server, &formatv0.Entry{ModuleFormatVersion: Format, PackageDigest: Digest([]byte("x"))}, ErrDigest, false},
-		"another format in the entry":    {inventory, server, &formatv0.Entry{ModuleFormatVersion: "0.9", PackageDigest: Digest(inventory)}, ErrIdentity, true},
+		"another format in the entry":    {inventory, server, &formatv0.Entry{ModuleFormatVersion: "0.10", PackageDigest: Digest(inventory)}, ErrIdentity, true},
 		"a build's of a later format":    {laterInventory, laterServer, nil, ErrFormat, true},
 		"a build's of the format before": {previousInventory, previousServer, nil, ErrFormat, true},
 		"a build's of the pinned format": {pinnedInventory, pinnedServer, nil, ErrFormat, true},
@@ -451,6 +450,44 @@ func TestReadFiles(t *testing.T) {
 	data, entry := pkg(t, other, nil)
 	if _, err := ReadPackage(data, mod, "0.1.0", entry); !errors.Is(err, ErrIdentity) {
 		t.Errorf("an archive of another module: %v", err)
+	}
+}
+
+// An item a release of an earlier version wrote as a line has the checks of its parts for answer
+// slots, in the line's order, and a part of text none; in a package of Format a line is nothing.
+func TestReadFilesLines(t *testing.T) {
+	read := func(version formatv0.ModuleFormatVersion, items string) (*formatv0.CanonicalView, error) {
+		server := []byte(`{"manifest":{"module_format_version":"` + string(version) + `","id":"` + mod + `","version":"0.1.0"},"tasks":{"t":{"items":` + items + `}}}`)
+		inventory, err := json.Marshal(formatv0.Inventory{
+			ModuleFormatVersion: version, ID: mod, Version: "0.1.0", ServerPart: formatv0.Descriptor{Digest: Digest(server), Size: int64(len(server))},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cv, _, err := ReadFiles(inventory, server, &formatv0.Entry{ModuleFormatVersion: version, PackageDigest: Digest(inventory)})
+		return cv, err
+	}
+	items := `[{"answer_slots":[{"binding":"anywhere","check":{"kind":"time"}}]},
+		{"line":[{"text":"3"},{"binding":"box","check":{"kind":"choice","options":["<",">","="],"trap_values":[{"value":">","trap":"reversed"}]}},{"check":{"kind":"number"}}]}]`
+	for version, want := range map[formatv0.ModuleFormatVersion][][]slot{
+		"0.4":  {{{kind: formatv0.CheckKindTime}}, {{kind: formatv0.CheckKindChoice, options: 3, traps: []formatv0.TrapID{"reversed"}}, {kind: formatv0.CheckKindNumber}}},
+		"0.10": {{{kind: formatv0.CheckKindTime}}, {{kind: formatv0.CheckKindChoice, options: 3, traps: []formatv0.TrapID{"reversed"}}, {kind: formatv0.CheckKindNumber}}},
+		Format: {{{kind: formatv0.CheckKindTime}}, nil},
+	} {
+		cv, err := read(version, items)
+		if err != nil {
+			t.Fatalf("%s: %v", version, err)
+		}
+		var got [][]slot
+		for _, it := range cv.Tasks["t"].Items {
+			got = append(got, slots(it))
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: slots %v, want %v", version, got, want)
+		}
+	}
+	if _, err := read("0.10", `[{"line":3}]`); err == nil {
+		t.Error("a line that is no list: no error")
 	}
 }
 

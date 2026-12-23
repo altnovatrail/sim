@@ -21,7 +21,7 @@ import (
 // Format is the version of the module format the bench reads in a package a build wrote, the
 // version of the format text it is built on: while the format is v0, the platform reads only the
 // current version, the one module-kit builds.
-const Format formatv0.ModuleFormatVersion = "0.10"
+const Format formatv0.ModuleFormatVersion = "0.11"
 
 // releases are the versions of the format the bench reads in a published release, through the
 // chain of digests from its index: the current one; the one before it, so that the pin can stand on
@@ -30,7 +30,7 @@ const Format formatv0.ModuleFormatVersion = "0.10"
 // read the new packages first, and the pin can follow that release only after it. The gate of
 // modules reads a published version of an earlier one only by the places every version keeps, as a
 // transition.
-var releases = []formatv0.ModuleFormatVersion{"0.4", "0.9", Format}
+var releases = []formatv0.ModuleFormatVersion{"0.4", "0.10", Format}
 
 // ErrDigest is a file whose SHA-256 is not the one the chain of digests names.
 var ErrDigest = errors.New("pack: a digest does not match")
@@ -105,7 +105,8 @@ func ReadPackage(archive []byte, id formatv0.ModuleID, version formatv0.ModuleVe
 // digest and size of server.json must be the inventory's, whatever the version of the format, since
 // the inventory keeps server_part in every version; that version must be one the bench reads, and
 // the manifest must name the module, the version and the version of the format the inventory names;
-// server.json is read by the types of the canonical view, and what of it the bench does not read —
+// server.json is read by the types of the canonical view, the checks an earlier version keeps in the
+// line of an item as answer slots (slotsOfLines), and what of it the bench does not read —
 // the areas of the skills, the reading list — is passed over, never refused. With an entry of an
 // index, the SHA-256 of inventory.json must be the entry's package digest and its version of the
 // format the entry's: the chain of digests from the index. With none, the package is one a build
@@ -132,10 +133,45 @@ func ReadFiles(inventory, server []byte, e *formatv0.Entry) (*formatv0.Canonical
 	if err := json.Unmarshal(server, &cv); err != nil {
 		return nil, &inv, fmt.Errorf("pack: server.json: %w", err)
 	}
+	if inv.ModuleFormatVersion != Format {
+		if err := slotsOfLines(&cv, server); err != nil {
+			return nil, &inv, fmt.Errorf("pack: server.json: %w", err)
+		}
+	}
 	if cv.Manifest.ID != inv.ID || cv.Manifest.Version != inv.Version || cv.Manifest.ModuleFormatVersion != inv.ModuleFormatVersion {
 		return nil, &inv, fmt.Errorf("%w: the manifest is of %s %s, format %s", ErrIdentity, cv.Manifest.ID, cv.Manifest.Version, cv.Manifest.ModuleFormatVersion)
 	}
 	return &cv, &inv, nil
+}
+
+// slotsOfLines gives the items of a package of a version before Format their answer slots where
+// that version wrote an item as a line: parts in order, some of them text and some an answer with
+// its check. The types hold answer slots alone and pass over a line in silence, so without this the
+// items of the pinned release would have nothing to answer. Of a part the bench reads the check.
+func slotsOfLines(cv *formatv0.CanonicalView, server []byte) error {
+	var earlier struct {
+		Tasks map[formatv0.TaskID]struct {
+			Items []struct {
+				Line []struct {
+					Check *formatv0.Check `json:"check"`
+				} `json:"line"`
+			} `json:"items"`
+		} `json:"tasks"`
+	}
+	if err := json.Unmarshal(server, &earlier); err != nil {
+		return err
+	}
+	for _, id := range sortedKeys(earlier.Tasks) {
+		for k, item := range earlier.Tasks[id].Items {
+			for _, part := range item.Line {
+				if part.Check != nil {
+					it := &cv.Tasks[id].Items[k]
+					it.AnswerSlots = append(it.AnswerSlots, formatv0.AnswerSlot{Check: *part.Check})
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // Digest gives the SHA-256 of a file as the format writes a digest: the package digest, when the

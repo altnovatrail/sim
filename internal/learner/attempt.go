@@ -11,14 +11,17 @@ import (
 	"github.com/altnovatrail/spec/types/formatv0"
 )
 
-// The time a learner spends, in seconds, on an item of a sheet, as in standalone, on a line of a
-// workbook, and on a link of a lesson that is no task — an explanation or a worked example —, an
-// assumption of the bench. Answers after a rung take no time of their own: the next
-// task comes at the time the attempt's items would.
+// The time a learner spends, in seconds, on an item, as in standalone, on a short item, one of a
+// page of ShortItemsFrom items or more, and on a link of a lesson that is no task — an explanation
+// or a worked example —, an assumption of the bench. Answers after a rung take no time of their
+// own: the next task comes at the time the attempt's items would.
 const (
-	SheetItemSeconds    = 120
-	WorkbookLineSeconds = 60
-	LinkSeconds         = 120
+	ItemSeconds      = 120
+	ShortItemSeconds = 60
+	LinkSeconds      = 120
+	// ShortItemsFrom is the number of items from which a task is a page of short items: no page of
+	// the pinned release has fewer, and its other tasks have one item.
+	ShortItemsFrom = 6
 )
 
 // Closure is why an attempt closed.
@@ -142,9 +145,9 @@ func (l *Learner) Answer(t *pack.Task, at int64) (Attempt, error) {
 	if slices.ContainsFunc(a.Items, func(x ItemResult) bool { return !x.Right }) {
 		a.Closure = ClosedSolutionShown
 	}
-	per := int64(SheetItemSeconds)
-	if t.Canvas == formatv0.CanvasKindWorkbook {
-		per = WorkbookLineSeconds
+	per := int64(ItemSeconds)
+	if len(a.Items) >= ShortItemsFrom {
+		per = ShortItemSeconds
 	}
 	a.End = at + per*int64(len(a.Items))
 	l.practise(t, a)

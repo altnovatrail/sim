@@ -83,7 +83,7 @@ func TestGoals(t *testing.T) {
 }
 
 // On the published packages the area is numbers, every skill's fallback, on both maths and on each
-// alone; on the synthetic sheet and workbook it is numbers, which both hold.
+// alone; on the synthetic sheet and short items it is numbers, which both hold.
 func TestGoalAreas(t *testing.T) {
 	pub, err := published.Modules()
 	if err != nil {
@@ -101,7 +101,7 @@ func TestGoalAreas(t *testing.T) {
 		{"both maths", modulesOf(t, pub, Olympiad, Grade3), "numbers"},
 		{"olympiad", modulesOf(t, pub, Olympiad), "numbers"},
 		{"school", modulesOf(t, pub, Grade3), "numbers"},
-		{"synthetic", modulesOf(t, syn, synthetic.Sheet, synthetic.Workbook), "numbers"},
+		{"synthetic", modulesOf(t, syn, synthetic.Sheet, synthetic.ShortItems), "numbers"},
 	}
 	for _, c := range cases {
 		area, ok := AreaOf(c.mods)
@@ -112,9 +112,9 @@ func TestGoalAreas(t *testing.T) {
 	// The area that holds skills in the most modules goes first, though another holds more skills.
 	sheet := *syn[synthetic.Sheet]
 	sheet.Areas = []engine.SkillArea{{Skill: synthetic.Sheet + "/skill/choosing", Area: "logic"}, {Skill: synthetic.Sheet + "/skill/counting", Area: "logic"}, {Skill: synthetic.Sheet + "/skill/proving", Area: "logic"}, {Skill: synthetic.Sheet + "/skill/on-anchor", Area: "numbers"}}
-	wb := *syn[synthetic.Workbook]
-	wb.Areas = []engine.SkillArea{{Skill: synthetic.Workbook + "/skill/compare", Area: "numbers"}}
-	if area, _ := AreaOf([]*pack.Module{&sheet, &wb}); area != "numbers" {
+	short := *syn[synthetic.ShortItems]
+	short.Areas = []engine.SkillArea{{Skill: synthetic.ShortItems + "/skill/compare", Area: "numbers"}}
+	if area, _ := AreaOf([]*pack.Module{&sheet, &short}); area != "numbers" {
 		t.Errorf("the area %q, want numbers, in both modules", area)
 	}
 	if area, _ := AreaOf([]*pack.Module{&sheet}); area != "logic" {
@@ -153,7 +153,7 @@ func TestGoalsRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range Goals {
-		mods := modulesOf(t, syn, synthetic.Sheet, synthetic.Workbook)
+		mods := modulesOf(t, syn, synthetic.Sheet, synthetic.ShortItems)
 		if p.Fair() {
 			mods = modulesOf(t, syn, synthetic.Sheet)
 		}

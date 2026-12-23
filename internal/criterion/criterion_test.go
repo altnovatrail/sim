@@ -61,7 +61,7 @@ func bare(rule string, set seed.Set, s side, breach bool) *bench.File {
 	for _, p := range []string{"G0", "G0-skills1", "G2-half", "G3", "A-fading"} {
 		graph := olympiad
 		if p == "A-fading" {
-			graph = []string{synthetic.Sheet, synthetic.Workbook}
+			graph = []string{synthetic.Sheet, synthetic.ShortItems}
 		}
 		for k := range learners {
 			e := noise(k)
@@ -781,7 +781,7 @@ func TestNeutral(t *testing.T) {
 	usual(t)
 	apart := file("engine", seed.Working, baseSide, false)
 	apart.Lines[2*learners+7].Sums["E1.items"]++ // the 8th learner of G2-half
-	sheet := synthetic.Sheet + "+" + synthetic.Workbook
+	sheet := synthetic.Sheet + "+" + synthetic.ShortItems
 	in := input(Engine,
 		Candidate{Name: "equal", File: file("engine", seed.Working, baseSide, false), EqualOn: []string{olympiad[0], sheet}},
 		Candidate{Name: "apart", File: apart, EqualOn: olympiad},

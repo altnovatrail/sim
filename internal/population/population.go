@@ -158,7 +158,7 @@ func breaks(a *learner.Assumptions) {
 
 // Own are the populations of NovaTrail's own model and engine: the scale of bands, guessing of a
 // predicate, an adult without a grade, an unreadable answer (S-); forgetting by other laws, on a
-// calendar with a break (F-); pages of a workbook (W-); the anchor skill (A-); lessons (L-).
+// calendar with a break (F-); pages of short items (W-); the anchor skill (A-); lessons (L-).
 // S-predicate runs on the synthetic sheet alone: no published package has a predicate, and in
 // the criterion and the gate its checks are "no graph".
 var Own = []Population{
