@@ -101,7 +101,7 @@ jobs:
       # through the caller's needs, and the gate would wait for that job on every run. No check is
       # named: the gate keeps its caches of Go itself, above, which hold the modules of two checkouts.
       - name: Toolchain image
-        uses: altnovatrail/.github/.github/actions/toolchain@85757a593bd4005b1f1349049e91c8fc424f2ec2 # e56, before v0.1.39
+        uses: altnovatrail/.github/.github/actions/toolchain@87371f5b89a78c54847e2034c766a3a77393144c # v0.1.39
         with:
           dockerfile: sim/.devcontainer/Dockerfile
           save-image: ${{ matrix.part == 0 }}
@@ -220,7 +220,7 @@ jobs:
 
       # The image the parts took, from the same entry; on a miss it is built and not saved.
       - name: Toolchain image
-        uses: altnovatrail/.github/.github/actions/toolchain@85757a593bd4005b1f1349049e91c8fc424f2ec2 # e56, before v0.1.39
+        uses: altnovatrail/.github/.github/actions/toolchain@87371f5b89a78c54847e2034c766a3a77393144c # v0.1.39
         with:
           dockerfile: sim/.devcontainer/Dockerfile
           save-image: "false"
