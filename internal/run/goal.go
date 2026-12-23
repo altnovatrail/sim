@@ -96,12 +96,12 @@ func (r *Run) settle(in *engine.Input) error {
 	return nil
 }
 
-// reach records, for each watched area not reached yet, the first answers so far when the model's
-// state holds every skill of its reach mastered.
+// reach records, for each watched area not reached yet, the first answers so far when the platform
+// holds every skill of its reach mastered.
 func (r *Run) reach() {
 	for i := range r.rec.Goal {
 		g := &r.rec.Goal[i]
-		if g.Answers < 0 && !slices.ContainsFunc(g.Skills, func(id string) bool { return !masteredIn(r.state, id) }) {
+		if g.Answers < 0 && !slices.ContainsFunc(g.Skills, func(id string) bool { return !r.held(id) }) {
 			g.Answers = r.rec.Answers
 		}
 	}

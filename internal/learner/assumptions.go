@@ -117,6 +117,9 @@ type Assumptions struct {
 	// evidence of a correction of learner-model, right after the attempt that brings the learner's
 	// first answers of items with a verdict to this many (C-). Zero leaves the level to the model.
 	CorrectAfter int
+	// TrueBandOnly leaves the learner the tasks and the lessons of the truth's band alone, so that a
+	// skill's pool is one the learner can solve whole (P-).
+	TrueBandOnly bool
 }
 
 // Base gives the assumptions of the base population: the model's own, but the author's miss.

@@ -167,6 +167,8 @@ func whole(name string, f *bench.File) error {
 		return fmt.Errorf("%w: %s is under %q on %s, and the evaluation reads the engine on the working learners", ErrCriterion, name, h.Rule, h.Set.Experiment)
 	case h.Part != (bench.Part{}) || len(h.Packages) > 0:
 		return fmt.Errorf("%w: %s is not a whole run on the pinned packages", ErrCriterion, name)
+	case h.Mastery != "":
+		return fmt.Errorf("%w: %s is without the platform's rules on a skill's tasks", ErrCriterion, name)
 	case !h.Invariants:
 		return fmt.Errorf("%w: %s did not record the invariants", ErrCriterion, name)
 	}

@@ -34,7 +34,7 @@ func noGraph(graph []string) bool {
 // grades.
 func names() []string {
 	return slices.DeleteFunc(slices.Sorted(maps.Keys(defs)), func(name string) bool {
-		return slices.ContainsFunc(measure.FairNumbers(), func(n measure.Number) bool { return n.Name == name })
+		return slices.ContainsFunc(slices.Concat(measure.FairNumbers(), measure.GapNumbers()), func(n measure.Number) bool { return n.Name == name })
 	})
 }
 
@@ -157,6 +157,10 @@ func invariants(f *bench.File) Check {
 		k.Detail = "the file of results did not record the invariants"
 		return k
 	}
+	if f.Header.Mastery != "" {
+		k.Met, k.Detail = false, "the run is without the platform's rules on a skill's tasks"
+		return k
+	}
 	for _, l := range f.Lines {
 		if len(l.Breaches) > 0 {
 			k.Met = false
@@ -212,17 +216,23 @@ func notWorseCheck(k Check, p measure.Pair) Check {
 // each number: olympiad maths is published, and a check never measured does not hold. The two sides
 // have the same cells of fairness, and read has held their learners to one another.
 func fair(base, candidate []bench.FairCell) ([]Check, error) {
+	return fairOn(population.Fairness, measure.FairNumbers(), base, candidate)
+}
+
+// fairOn is the constraint of fairness on a family of populations, by numbers read off pairs of a
+// grade and the family's reference.
+func fairOn(family []population.Population, of []measure.Number, base, candidate []bench.FairCell) ([]Check, error) {
 	var ns []string
-	for _, n := range measure.FairNumbers() {
+	for _, n := range of {
 		ns = append(ns, n.Name)
 	}
 	numbers := directed(ns)
 	var out []Check
-	for _, g := range grades(base) {
+	for _, g := range gradesOf(family, base) {
 		cell, a := g.cell, g.pairs
 		if a == nil {
 			for _, name := range ns {
-				out = append(out, Check{Kind: "fair", Cell: cell, Number: name, Detail: "the runs have no cell " + cell + " beside its reference " + population.Reference})
+				out = append(out, Check{Kind: "fair", Cell: cell, Number: name, Detail: "the runs have no cell " + cell + " beside its reference " + family[0].Reference})
 			}
 			continue
 		}

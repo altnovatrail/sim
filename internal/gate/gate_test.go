@@ -150,7 +150,9 @@ func TestCheckRed(t *testing.T) {
 	part.Header.Part = bench.Part{K: 0, N: 2}
 	short := results(0, "", "")
 	short.Lines = short.Lines[1:]
-	for name, f := range map[string]*bench.File{"a part": part, "a learner short": short} {
+	byModel := results(0, "", "")
+	byModel.Header.Mastery = bench.ByModel
+	for name, f := range map[string]*bench.File{"a part": part, "a learner short": short, "by the model alone": byModel} {
 		if r, _ := Check(rec, f, false); r.OK() {
 			t.Errorf("%s: green", name)
 		}

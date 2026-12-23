@@ -104,8 +104,13 @@ type gradeCell struct {
 // grades gives the cells of fairness by the grade that the evaluation and the constraint fair read:
 // the cell of each grade but the reference's on each of its graphs, with its pairs among cells.
 func grades(cells []bench.FairCell) []gradeCell {
+	return gradesOf(population.Fairness, cells)
+}
+
+// gradesOf gives the cells of a family of fairness by the grade, as grades gives those of D-.
+func gradesOf(family []population.Population, cells []bench.FairCell) []gradeCell {
 	var out []gradeCell
-	for _, p := range population.Fairness {
+	for _, p := range family {
 		if p.Name == p.Reference {
 			continue
 		}

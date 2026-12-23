@@ -248,3 +248,39 @@ func TestCaught(t *testing.T) {
 		t.Errorf("M13 of two learners = %+v", v)
 	}
 }
+
+// M14: the shares of the skills with a pool held mastered at the end, by their tasks alone and
+// against the truth, and how far apart a grade and the reference stand; a trace that recorded none,
+// and a cell with no skill held, are not read.
+func TestMasteryNumbers(t *testing.T) {
+	trace := func(skills, held, tasks, false_ int) *Trace {
+		return &Trace{Mastery: &run.Mastery{Skills: skills, Held: held, Tasks: tasks, False: false_}}
+	}
+	read := func(numbers []Number, sums ...Sums) map[string]Value {
+		out := map[string]Value{}
+		for _, v := range Read("cell", nil, sums, numbers) {
+			out[v.Name] = v
+		}
+		return out
+	}
+	vs := read(MasteryNumbers(), Mastered(trace(10, 8, 2, 1)), Mastered(trace(10, 4, 4, 2)))
+	for name, want := range map[string]float64{"M14.held": 0.6, "M14.tasks": 0.3, "M14.false": 0.25} {
+		if v := vs[name]; !v.Read || math.Abs(v.Value-want) > 1e-12 {
+			t.Errorf("%s = %v, read %v; want %v", name, v.Value, v.Read, want)
+		}
+	}
+	for _, pair := range [][2]*Trace{{trace(10, 8, 0, 0), trace(10, 5, 0, 0)}, {trace(10, 5, 0, 0), trace(10, 8, 0, 0)}} {
+		if v := read(GapNumbers(), Fair(pair[0], pair[1]))["M14.gap"]; !v.Read || math.Abs(v.Value-0.3) > 1e-12 {
+			t.Errorf("M14.gap = %v, read %v; want 0.3", v.Value, v.Read)
+		}
+	}
+	if v := read(GapNumbers(), Fair(trace(10, 8, 0, 0), &Trace{}))["M14.gap"]; v.Read {
+		t.Errorf("a gap to a trace with no mastery: %v", v.Value)
+	}
+	if vs = read(MasteryNumbers(), Mastered(trace(10, 0, 0, 0)), Mastered(trace(10, 0, 0, 0))); vs["M14.false"].Read || !vs["M14.held"].Read {
+		t.Errorf("a cell with no skill held: %+v", vs)
+	}
+	if vs = read(MasteryNumbers(), Mastered(&Trace{})); vs["M14.held"].Read {
+		t.Errorf("a cell that recorded no mastery: %+v", vs)
+	}
+}

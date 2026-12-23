@@ -111,3 +111,73 @@ func TestCorrection(t *testing.T) {
 		t.Error("a correction of a learner of two modules is taken")
 	}
 }
+
+// The one fact of a correction leaves the state the adult's presses a band at a time leave, from a
+// level below the lowest band; and an adult who finds the level in the band of
+// the truth has nothing to press, so the learner gets no fact and goes on as with no adult.
+func TestCorrectionAsPressed(t *testing.T) {
+	mods := modules(t, olympiad)
+	runOf := func(n int, grade int32, after int) *Run {
+		a := learner.Base()
+		a.Grade, a.TruthGrade, a.CorrectAfter = grade, 3, after
+		l, err := learner.New(seed.Working, "D-grade3", n, mods, a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := New(l, mods, Limit{Answers: 12, Days: 365})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	r := runOf(0, 1, 0)
+	if _, err := r.All(); err != nil {
+		t.Fatal(err)
+	}
+	encode := func(s learnermodel.State) string {
+		b, err := learnermodel.EncodeState(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	press := func(s learnermodel.State, places ...int32) string {
+		for _, p := range places {
+			ref := learnermodel.BandRef{Place: p, ID: mods[0].Graph.Bands[p-1].ID}
+			start := learnermodel.BandRef{Place: 1, ID: mods[0].Graph.Bands[0].ID}
+			var err error
+			if s, _, err = learnermodel.Append(s, learnermodel.LevelCorrection(olympiad, ref, start, learner.Start+400*86400), r.graphs); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return encode(s)
+	}
+	ro, err := learnermodel.Read(r.state, r.graphs, learner.Start, r.grade, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ro.Modules[0].HasLevelBand && ro.Modules[0].LevelBand.Place > 1 {
+		t.Fatalf("the level stands in the band %v: the presses start below the truth's band", ro.Modules[0].LevelBand)
+	}
+	if press(r.state, 2) != press(r.state, 1, 2) {
+		t.Error("the presses a band at a time end in another state than the one fact")
+	}
+	for n := range 60 {
+		with := runOf(n, 5, 10)
+		if _, err := with.All(); err != nil {
+			t.Fatal(err)
+		}
+		if !with.corrected || with.rec.Corrected != 0 {
+			continue
+		}
+		plain := runOf(n, 5, 0)
+		if _, err := plain.All(); err != nil {
+			t.Fatal(err)
+		}
+		if encode(with.state) != encode(plain.state) {
+			t.Errorf("learner %d: the level stood in the truth's band, and the adult changed the state", n)
+		}
+		return
+	}
+	t.Error("no learner's level stands in the band of the truth at the correction")
+}

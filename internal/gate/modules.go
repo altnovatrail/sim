@@ -317,6 +317,9 @@ func Thresholds(f *File, results *bench.File) (*ThresholdReport, error) {
 		r.Reasons = append(r.Reasons, fmt.Sprintf("the run is not the gate's: set %s, rule %s, invariants %v, repeat %v, part %d of %d, populations %v, learners %d",
 			h.Set.Experiment, h.Rule, h.Invariants, h.Repeat, h.Part.K, h.Part.N, h.Populations, h.Learners))
 	}
+	if h.Mastery != "" {
+		r.Reasons = append(r.Reasons, "the run is without the platform's rules on a skill's tasks")
+	}
 	for _, path := range slices.Sorted(maps.Keys(f.Libraries)) {
 		if got, want := h.Libraries[path], f.Libraries[path].Commit; got != want {
 			r.Reasons = append(r.Reasons, fmt.Sprintf("the run took %s at %q, and the gate file names %s", path, got, want))

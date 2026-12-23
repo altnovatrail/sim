@@ -120,6 +120,7 @@ func TestCommands(t *testing.T) {
 		{[]string{"run", "-commit", "nothing"}, 2},
 		{[]string{"run", "-learners", "1", "-populations", "G7", "-commit", "github.com/altnovatrail/engine=" + strings.Repeat("e", 40)}, 1},
 		{[]string{"run", "-rule", "oracle"}, 1},
+		{[]string{"run", "-mastery", "none"}, 1},
 		{[]string{"run", "-set", "nope"}, 1},
 		{[]string{"run", "-set", "held-out-model-x"}, 1},
 		{[]string{"run", "-set", "held-out-model-99"}, 1},

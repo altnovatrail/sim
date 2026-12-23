@@ -128,6 +128,8 @@ func RecordPaths(base, ceiling *bench.File, baseDigest, ceilingDigest string) (*
 		return nil, fmt.Errorf("%w: the paths are read on whole runs, not on parts", ErrCriterion)
 	case len(b.Packages) > 0 || len(c.Packages) > 0:
 		return nil, fmt.Errorf("%w: the paths are read on the pinned packages, not on packages in their place", ErrCriterion)
+	case b.Mastery != "" || c.Mastery != "":
+		return nil, fmt.Errorf("%w: the paths are read with the platform's rules on a skill's tasks, and a run is without them", ErrCriterion)
 	case !maps.Equal(b.Libraries, c.Libraries):
 		return nil, fmt.Errorf("%w: the base ran on %v and the ceiling on %v", ErrCriterion, b.Libraries, c.Libraries)
 	}

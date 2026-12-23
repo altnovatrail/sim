@@ -266,6 +266,15 @@ func TestInvariantsAndAims(t *testing.T) {
 	if v := verdict(t, r, "unchecked"); v.Holds || !strings.Contains(v.Checks[0].Detail, "did not record") {
 		t.Errorf("unrecorded invariants: holds %v, %+v", v.Holds, v.Checks[0])
 	}
+	// A run without the platform's rules on a skill's tasks is no candidate.
+	byModel := file("engine", seed.Working, betterSide, false)
+	byModel.Header.Mastery = bench.ByModel
+	if r, err = Judge(input(Model, Candidate{Name: "by the model", File: byModel})); err != nil {
+		t.Fatal(err)
+	}
+	if v := verdict(t, r, "by the model"); v.Holds || !strings.Contains(v.Checks[0].Detail, "without the platform's rules") {
+		t.Errorf("a run by the model alone: holds %v, %+v", v.Holds, v.Checks[0])
+	}
 	only := func(f *bench.File) *bench.File {
 		g := *f
 		g.Lines = slices.DeleteFunc(slices.Clone(f.Lines), func(l bench.Line) bool { return l.Population != "G0" })
@@ -336,17 +345,25 @@ func TestRefuses(t *testing.T) {
 	good := file("engine", seed.Working, betterSide, false)
 	held, _ := seed.HeldOut(seed.CriterionModel, 1)
 	other := file("engine", held, betterSide, false)
+	byModel := file("engine", seed.Working, baseSide, false)
+	byModel.Header.Mastery = bench.ByModel
+	unruled := input(Model, Candidate{Name: "x", File: good})
+	unruled.Base = byModel
+	confirmed := input(Model, Candidate{Name: "x", File: good})
+	confirmed.Confirm = &Confirm{Base: byModel, Candidate: good}
 	for name, in := range map[string]Input{
-		"no criterion":      input("taste"),
-		"no base":           {Criterion: Model},
-		"ceiling as base":   {Criterion: Model, Base: file("ceiling", seed.Working, baseSide, false)},
-		"candidate ceiling": input(Model, Candidate{Name: "x", File: file("ceiling", seed.Working, betterSide, false)}),
-		"group":             input(Model, Candidate{Name: "x", File: good, Group: "corridor"}),
-		"aim":               input(Model, Candidate{Name: "x", File: good, Aim: "speed"}),
-		"pair library":      input(Pair, Candidate{Name: "x", File: good}),
-		"engine aim":        input(Engine, Candidate{Name: "x", File: good, Aim: "corridor"}),
-		"pair engine aim":   input(Pair, Candidate{Name: "x", File: good, Library: Engine, Aim: "lag"}),
-		"other learners":    input(Model, Candidate{Name: "x", File: other}),
+		"a base by the model alone":         unruled,
+		"a confirmation by the model alone": confirmed,
+		"no criterion":                      input("taste"),
+		"no base":                           {Criterion: Model},
+		"ceiling as base":                   {Criterion: Model, Base: file("ceiling", seed.Working, baseSide, false)},
+		"candidate ceiling":                 input(Model, Candidate{Name: "x", File: file("ceiling", seed.Working, betterSide, false)}),
+		"group":                             input(Model, Candidate{Name: "x", File: good, Group: "corridor"}),
+		"aim":                               input(Model, Candidate{Name: "x", File: good, Aim: "speed"}),
+		"pair library":                      input(Pair, Candidate{Name: "x", File: good}),
+		"engine aim":                        input(Engine, Candidate{Name: "x", File: good, Aim: "corridor"}),
+		"pair engine aim":                   input(Pair, Candidate{Name: "x", File: good, Library: Engine, Aim: "lag"}),
+		"other learners":                    input(Model, Candidate{Name: "x", File: other}),
 	} {
 		if _, err := Judge(in); !errors.Is(err, ErrCriterion) {
 			t.Errorf("%s: %v", name, err)
@@ -597,6 +614,8 @@ func TestRecordPaths(t *testing.T) {
 	noG3.Lines = slices.DeleteFunc(noG3.Lines, func(l bench.Line) bool { return l.Population == "G3" })
 	substituted := file("engine", seed.Working, baseSide, false)
 	substituted.Header.Packages = []published.Package{{Module: "novatrail/olympiad-math", Version: "0.1.1"}}
+	byModel := file("engine", seed.Working, baseSide, false)
+	byModel.Header.Mastery = bench.ByModel
 	for name, c := range map[string][2]*bench.File{
 		"the rules swapped":  {ceiling, base},
 		"held-out learners":  {file("engine", held, baseSide, false), file("ceiling", held, ceilSide, false)},
@@ -606,6 +625,7 @@ func TestRecordPaths(t *testing.T) {
 		"a learner short":    {base, short},
 		"a population short": {noG3, ceiling},
 		"packages in place":  {substituted, ceiling},
+		"by the model alone": {byModel, ceiling},
 	} {
 		if _, err := RecordPaths(c[0], c[1], "", ""); !errors.Is(err, ErrCriterion) {
 			t.Errorf("%s: %v", name, err)

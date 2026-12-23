@@ -1,0 +1,9 @@
+{
+  "evaluation": "mastery-1",
+  "criterion": "mastery",
+  "run": "../../runs/mastery-1.jsonl",
+  "sha256": "36596bed577818b5b11a8959505bdd38b13cfd3b605e63cbad4a8e30262cffd2",
+  "base": "../../runs/mastery-1-model.jsonl",
+  "base_sha256": "e7b94e318ce8f31b4accff5844ea16d8ad7921e948510c49ee0e6ba74a3f39dc",
+  "date": "2026-12-23"
+}

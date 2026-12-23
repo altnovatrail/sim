@@ -52,7 +52,13 @@ type Header struct {
 	Packages []published.Package `json:"packages,omitempty"`
 	// Invariants tells that each line records the breaches of I1–I4 on its run: under the engine.
 	Invariants bool `json:"invariants"`
+	// Mastery is "model" when the run held mastered what the model does alone (Config.ByModel), and
+	// empty when it held the platform's rule.
+	Mastery string `json:"mastery,omitempty"`
 }
+
+// ByModel is Header.Mastery of a run without the platform's rules on a skill's tasks.
+const ByModel = "model"
 
 // Line is one learner of a cell: its population, graph and number, and the sums of its run — of the
 // measures of the model and of the engine, and under the engine of the note E6 too — and the
@@ -91,6 +97,9 @@ type Config struct {
 	Commits     map[string]string
 	Part        Part
 	Repeat      bool
+	// ByModel leaves out the platform's rules on a skill's tasks, to judge them against a run without
+	// them.
+	ByModel bool
 	// Packages take the place of the pinned packages of their modules, and only the graphs whose every
 	// module is one of them run.
 	Packages []Package
@@ -248,6 +257,9 @@ func Run(c Config, w io.Writer) error {
 	buf := bufio.NewWriter(w)
 	enc := json.NewEncoder(buf)
 	h := Header{Set: c.Set, Rule: rule, Libraries: names, Invariants: c.Rule == run.Engine, Populations: c.Populations, Learners: c.Learners, Repeat: c.Repeat, Part: c.Part, Packages: taken}
+	if c.ByModel {
+		h.Mastery = ByModel
+	}
 	if err := enc.Encode(h); err != nil {
 		return err
 	}
@@ -310,6 +322,9 @@ func runOne(c Config, p population.Population, mods []*pack.Module, n int) (*run
 	goal, watches, err := p.Goal(mods)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrBench, err)
+	}
+	if c.ByModel {
+		r.ByModel()
 	}
 	return r.Use(c.Rule).Aim(goal, watches).All()
 }
@@ -376,7 +391,7 @@ func Merge(parts []*File) (*File, error) {
 	out.Header.Part = Part{}
 	for _, f := range parts {
 		h := f.Header
-		if h.Set != first.Set || h.Rule != first.Rule || h.Invariants != first.Invariants || !maps.Equal(h.Libraries, first.Libraries) ||
+		if h.Set != first.Set || h.Rule != first.Rule || h.Mastery != first.Mastery || h.Invariants != first.Invariants || !maps.Equal(h.Libraries, first.Libraries) ||
 			!slices.Equal(h.Populations, first.Populations) || h.Learners != first.Learners || h.Repeat != first.Repeat || !slices.Equal(h.Packages, first.Packages) || max(1, h.Part.N) != n {
 			return nil, fmt.Errorf("%w: part %d of %d is not of the run of part %d of %d", ErrBench, h.Part.K, h.Part.N, first.Part.K, first.Part.N)
 		}

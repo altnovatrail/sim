@@ -16,6 +16,7 @@ package invariant
 import (
 	"bytes"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -148,6 +149,12 @@ type view struct {
 	module  learnermodel.ModuleReadout
 }
 
+// byTasksAlone tells whether the input holds the skill mastered by its tasks alone: with the review
+// that never comes, which the model gives no skill it has mastered.
+func (v view) byTasksAlone() bool {
+	return v.hasRead && v.read.Mastered && !v.read.Review.Already && v.read.Review.At == math.MaxInt64
+}
+
 func viewOf(in engine.Input, id string) (view, bool) {
 	var v view
 	found := false
@@ -237,8 +244,8 @@ func reasonCode(s run.Step) []string {
 			return v.hasRead && v.read.Mastered && (v.read.Review.Already || v.read.Review.At <= in.Time)
 		})
 	case engine.ReasonProbe:
-		meaning = "a skill given before, past the trial series of its module"
-		ok = holds(func(v view) bool { return v.issue.Issued && v.module.TrialOver })
+		meaning = "a skill given before, past the trial series of its module, and not mastered by its tasks alone"
+		ok = holds(func(v view) bool { return v.issue.Issued && v.module.TrialOver && !v.byTasksAlone() })
 	case engine.ReasonSkillChosen:
 		meaning = "the skill chosen on the map"
 		ok = in.MapSkill != "" && slices.Contains(ids, in.MapSkill)

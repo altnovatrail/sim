@@ -87,7 +87,7 @@ type Record struct {
 	// learner-model lowers the level by a band.
 	Guard int
 	// Corrected is the first answers before the adult corrected the module level, 0 when no adult
-	// did (C-).
+	// did, as when the level stood in the truth's band already (C-).
 	Corrected int
 	// Goal are the areas of the goal for the tutor the run watches, in their order (Aim).
 	Goal []Reach
@@ -95,6 +95,8 @@ type Record struct {
 	// its result, and MonthOver by the choice at which it ended since a month had passed; -1 while
 	// it has not, or when the run sets none.
 	Ended, MonthOver int
+	// Mastery is what the platform holds mastered at the end, once All has run the learner there.
+	Mastery *Mastery
 }
 
 // Reach is an area of the goal for the tutor a run watches: the area; the skills by full ID whose
@@ -139,6 +141,12 @@ type Run struct {
 	issued    map[string]engine.SkillIssue
 	choices   map[string]int64
 
+	// banks are the pools of the skills with a verdict, by full ID, counted by the learner's attempts,
+	// and tried the tasks of those pools; modelOnly leaves the platform's rules on them out (ByModel).
+	banks     map[string]*bank
+	tried     map[string]tried
+	modelOnly bool
+
 	rec Record
 }
 
@@ -158,11 +166,20 @@ func New(l *learner.Learner, modules []*pack.Module, limit Limit) (*Run, error) 
 	r := &Run{
 		l: l, cal: l.NewCalendar(), graphs: learnermodel.Graphs{}, limit: limit, choose: engine.Choose,
 		issued: map[string]engine.SkillIssue{}, choices: map[string]int64{},
+		banks: map[string]*bank{}, tried: map[string]tried{},
 		rec: Record{Unit: l.Unit, Learner: l, Ended: -1, MonthOver: -1},
 	}
 	r.modules = slices.SortedFunc(slices.Values(modules), func(x, y *pack.Module) int { return strings.Compare(x.ID, y.ID) })
 	for _, m := range r.modules {
 		pool, lessons := m.ForAge(l.Age)
+		if l.OnTrueBand() {
+			lm, err := l.Module(m.ID)
+			if err != nil {
+				return nil, fmt.Errorf("%w: %w", ErrRun, err)
+			}
+			pool, lessons = onBand(pool, lessons, lm.TrueBand)
+		}
+		r.deposit(m, pool)
 		r.suited = append(r.suited, engine.Module{Graph: m.Graph, Pool: pool, Lessons: lessons, Areas: m.Areas})
 		lm, err := l.Module(m.ID)
 		if err != nil {
@@ -187,6 +204,20 @@ func (r *Run) Use(rule Rule) *Run {
 	return r
 }
 
+// ByModel has the run hold mastered what the model does and nothing more, and tell the engine of no
+// skill's tasks passed: the platform without its rules on a skill's tasks, to judge them against.
+func (r *Run) ByModel() *Run {
+	r.modelOnly = true
+	return r
+}
+
+// onBand gives of a pool and lessons the tasks of a band, and the lessons whose every task is one.
+func onBand(pool []engine.Candidate, lessons []engine.Lesson, place int32) ([]engine.Candidate, []engine.Lesson) {
+	off := func(t learnermodel.Task) bool { return t.Band.Place != place }
+	return slices.DeleteFunc(pool, func(c engine.Candidate) bool { return off(c.Task) }),
+		slices.DeleteFunc(lessons, func(l engine.Lesson) bool { return slices.ContainsFunc(l.Tasks, off) })
+}
+
 // Aim has the run set the goal for the tutor before the learner's first choice, at its time, as an
 // adult sets it — every input from then on gives the engine the area goal, empty for none, until
 // the goal ends, a month later or by its result before —, and record the reach of each area of
@@ -205,7 +236,9 @@ func (r *Run) All() (*Record, error) {
 			return &r.rec, err
 		}
 	}
-	return &r.rec, nil
+	var err error
+	r.rec.Mastery, err = r.mastery()
+	return &r.rec, err
 }
 
 // Record gives the record so far: the steps taken and the model's state after them.
@@ -521,6 +554,7 @@ func (r *Run) input(at int64) (engine.Input, error) {
 	if err != nil {
 		return engine.Input{}, err
 	}
+	r.master(&ro)
 	return engine.Input{
 		Time: at, Readout: ro, Modules: r.suited, Runs: slices.Clone(r.runs),
 		Last: r.last, HasLast: r.hasLast, Summary: r.summary(), Goal: r.goal,
@@ -530,8 +564,9 @@ func (r *Run) input(at int64) (engine.Input, error) {
 // summary gives the summary of what was handed out, in the order of IDs.
 func (r *Run) summary() engine.Summary {
 	var s engine.Summary
-	for _, id := range slices.Sorted(maps.Keys(r.issued)) {
-		s.Skills = append(s.Skills, r.issued[id])
+	issues := r.issues()
+	for _, id := range slices.Sorted(maps.Keys(issues)) {
+		s.Skills = append(s.Skills, issues[id])
 	}
 	for _, id := range slices.Sorted(maps.Keys(r.choices)) {
 		s.Modules = append(s.Modules, engine.ModuleChoices{Module: id, Choices: r.choices[id]})
@@ -597,6 +632,7 @@ func (r *Run) close(m *pack.Module, t *pack.Task, a learner.Attempt, code engine
 	for _, res := range a.Items {
 		r.rec.Answers += b2i(res.Place > 0)
 	}
+	r.tally(t, a, results)
 	r.reach()
 	return &got, nil
 }
@@ -622,7 +658,10 @@ func guardOf(s learnermodel.State, module string) int32 {
 // correct is the adult's correction of a learner of C-: once the learner's first answers with a
 // verdict reach CorrectAfter, right after the attempt that brings them there, the module level is
 // set to the band of the truth, at the time of the attempt's last action, by the evidence of a
-// correction of learner-model, which the step records. Every other learner it leaves as it is.
+// correction of learner-model, which the step records. The adult presses "Easier" or "Harder" a band
+// at a time, and the last press alone leaves its mark on the state, so one fact stands for them; when
+// the level stands in that band already there is nothing to press, and no fact. Every other learner
+// it leaves as it is.
 func (r *Run) correct(m *pack.Module, at int64, step *Step) error {
 	after := r.l.CorrectAfter()
 	if after == 0 || r.corrected || r.rec.Answers < after {
@@ -631,6 +670,14 @@ func (r *Run) correct(m *pack.Module, at int64, step *Step) error {
 	lm, err := r.l.Module(m.ID)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrRun, err)
+	}
+	ro, err := r.readAt(at)
+	if err != nil {
+		return err
+	}
+	if i := slices.IndexFunc(ro.Modules, func(mr learnermodel.ModuleReadout) bool { return mr.Module == m.ID }); i >= 0 && ro.Modules[i].HasLevelBand && ro.Modules[i].LevelBand.Place == lm.TrueBand {
+		r.corrected = true
+		return nil
 	}
 	ref := func(place int32) learnermodel.BandRef {
 		return learnermodel.BandRef{Place: place, ID: m.Graph.Bands[place-1].ID}

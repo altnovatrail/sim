@@ -338,6 +338,7 @@ func TestThresholds(t *testing.T) {
 		"a breach":                 {func(f *bench.File) { f.Lines[3].Breaches = []string{"I2: a code"} }, "an invariant: I2"},
 		"a part":                   {func(f *bench.File) { f.Header.Part = bench.Part{K: 0, N: 2} }, "the run is not the gate's"},
 		"no repeat":                {func(f *bench.File) { f.Header.Repeat = false }, "the run is not the gate's"},
+		"by the model alone":       {func(f *bench.File) { f.Header.Mastery = bench.ByModel }, "without the platform's rules"},
 		"a learner short":          {func(f *bench.File) { f.Lines = f.Lines[1:] }, "has 29 learners"},
 		"a caller's library":       {func(f *bench.File) { f.Header.Libraries["github.com/altnovatrail/engine"] = strings.Repeat("e", 40) }, "the run took github.com/altnovatrail/engine"},
 		"a cell not covered":       {func(f *bench.File) { f.Header.Packages = f.Header.Packages[:1] }, "and the packages do not cover it"},

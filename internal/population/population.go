@@ -215,6 +215,23 @@ var Rules = []Population{
 	{Name: "C-grade1", Graphs: olympiad, Limit: run.Maths, Reference: Reference, sides: one(func(a *learner.Assumptions) { a.Grade, a.TruthGrade, a.CorrectAfter = 1, 3, CorrectAfter })},
 }
 
+// PoolReference is the reference population of fairness by the grade on a pool a learner can solve
+// whole.
+const PoolReference = "P-grade3"
+
+// Pools are the populations of fairness by the grade under the platform's "mastered", run only by
+// name: D- with the tasks and the lessons of the truth's band alone, as a module of one grade gives,
+// so that a learner can solve every task of a skill.
+var Pools = []Population{
+	pool("P-grade1", 1), pool(PoolReference, 3), pool("P-grade5", 5),
+}
+
+func pool(name string, grade int32) Population {
+	return Population{Name: name, Graphs: olympiad, Limit: run.Maths, Reference: PoolReference, sides: one(func(a *learner.Assumptions) {
+		a.Grade, a.TruthGrade, a.TrueBandOnly = grade, 3, true
+	})}
+}
+
 // CorrectAfter is the answers after which the adult of C-grade1 corrects the level: about one
 // session, as the criterion of fairness counts fifty answers five sessions.
 const CorrectAfter = 10
@@ -227,7 +244,7 @@ func All() []Population {
 // Named gives a population by its name.
 func Named(name string) (Population, bool) {
 	// The lists one by one, not All(): a bench reads a population by the name of each line.
-	for _, ps := range [...][]Population{Standalone, Own, Fairness, Rules, Goals} {
+	for _, ps := range [...][]Population{Standalone, Own, Fairness, Rules, Pools, Goals} {
 		if i := slices.IndexFunc(ps, func(p Population) bool { return p.Name == name }); i >= 0 {
 			return ps[i], true
 		}

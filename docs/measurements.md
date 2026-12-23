@@ -359,3 +359,48 @@ On olympiad maths alone a learner of grade 1 has no skill of the area within rea
 | `G2-half`, school maths | 23.9 % | 19.3 % | 34.3 % |
 
 The share below 0.50 kept within 25 % only on `G2-half` of school maths, and the corridor reached half of the ceiling in no cell.
+
+## 6. The platform's "mastered"
+
+### 6.1. `mastery-1`
+
+`engine` 0086534ec394 and `learner-model` v0.1.26, 2026-12-22: the populations `D-grade1`, `D-grade3`, `D-grade5`, `P-grade1`, `P-grade3`, `P-grade5` and `C-grade1`, 2,000 working learners a cell, once with the platform's rules on a skill's tasks and once without them, each in 20 parts of `sim run`, four at a time, and `sim merge`. Both together 52 min by the clock, at a load average of 84 at the start and 29 at the end, neighbouring containers loading the host. SHA-256 with the rules `36596bed…2cffd2`, without them `e7b94e31…3f39dc`; no breach of an invariant in either. The intervals are 95 %; the report is `evaluations/mastery-1/report.md`.
+
+| Cell | `M11.same` with, without | `M14.gap` with, without | `M14.held` with, without | `M14.false` with, without |
+|---|---|---|---|---|
+| `D-grade1` | 0.909, 0.909 | 0.0139, 0.0143 | 0.372, 0.370 | 0.011, 0.006 |
+| `D-grade3` | the reference | the reference | 0.386, 0.384 | 0.013, 0.010 |
+| `D-grade5` | 0.812, 0.812 | 0.0220, 0.0220 | 0.408, 0.406 | 0.026, 0.022 |
+| `P-grade1` | 0.974, 0.9745 | 0.0130, 0.0161 | 0.586, 0.463 | 0.203, 0.010 |
+| `P-grade3` | the reference | the reference | 0.599, 0.479 | 0.200, 0.015 |
+| `P-grade5` | 0.9565, 0.9565 | 0.0203, 0.0228 | 0.619, 0.501 | 0.203, 0.025 |
+
+- **Where a learner can solve every task of a skill, about 20 % of the skills marked mastered are not truly mastered, against 1–3 % without the rule**: the column `M14.false` of `P-`, alike under the three grades. It is an effect of the rule, and the criterion that held does not read it.
+- The skills held by their tasks alone at the end: 63, 53 and 52 of the 38,000 of a cell `D-` under grades 1, 3 and 5, for 63, 53 and 52 learners; 3,308, 3,290 and 3,267 of the 24,000 of a cell `P-`, for 1,840, 1,842 and 1,839 learners. On `P-` the skills held that the truth has not mastered are 2,854, 2,876 and 3,023 with the rules and 107, 173 and 301 without them. The model's own share of them taken as without the rules, 82–84 % of the skills held by their tasks alone are not mastered by the truth: an estimate, since the runs do not count the two apart.
+- Stuck on the small pools, by `E2`, read beside the criterion: with the rules one learner of 2,000 in each cell `P-`, without them one, one and none; "nothing to give" never.
+- The adult's correction, `M13.same`: `C-grade1` 0.56 [0.54; 0.581] against 0.351 [0.3295; 0.372] of `D-grade1`, the difference 0.209 [0.185; 0.233]. Of the 1,037 learners corrected 566 come within the bound, and 148 of the same without the correction; of the 963 whose level stood in the band already, 554 with their run and with `D-grade1`'s, the same bits.
+
+### 6.2. The gate
+
+The simulator with the platform's rules, 250 working learners a cell, 2026-12-23, on the packages of `modules` v0.2.5. On `engine` 9708931 and `learner-model` v0.1.24, the pins before, 6,522 breaches of `I2`: probes of skills mastered by their tasks alone. On `engine` 0086534 and `learner-model` v0.1.26 no breach, and 14 numbers of 74 out of the bands recorded before, the same 14 on both pairs, so the simulator's rules move them, not the libraries:
+
+| Cell | Number | Recorded before | Now |
+|---|---|---|---|
+| `G0`, school maths | `M1.rms.200` | 0.222 | 0.357 |
+| `G0`, school maths | `M4.false.all` | not read | 0 |
+| `G0`, school maths | `M6.late` | not read | 15.3 |
+| `G2`, school maths | `M3.lag` | −2.70 | −1.20 |
+| `G2`, school maths | `E1.corridor` | 0.131 | 0.189 |
+| `G2-half`, school maths | `M3.lag` | −1.25 | −0.618 |
+| `F-model`, school maths | `M2.brier.after7` | 0.158 | 0.183 |
+| `F-model`, school maths | `M5.caught` | 0.659 | 51.7 |
+| `F-model`, school maths | `M5.never` | 0.004 | 0.090 |
+| `F-model`, school maths | `E3.late` | not read | 0.848 |
+| `F-model`, school maths | `E2.stuck` | 0.232 | 0.012 |
+| `A-linked`, both maths | `M9.hasFalse` | not read | 0 |
+| `T-none`, both maths | `E7.answers.area` | 178.9 | 192.2 |
+| `T-none`, both maths | `E7.never.area` | 0.436 | 0.792 |
+
+- Every one is of a cell with school maths, whose skills have about three tasks each: there a learner soon tries and solves every task of a skill, so the rules open the next ones. On 40 learners of `T-none` a learner was given 1.0 skill of school maths without the rules and 1.9 with them. No number of olympiad maths alone left its band.
+- `T-none` reaches its area later, not sooner: the five skills its preview names are all of olympiad maths, whose skills have too many tasks to be solved whole, and school maths, with more skills open, takes more of the 200 answers — on those 40 learners 5,410 against 4,993, and olympiad maths 2,721 against 3,085.
+- `just gate record` on four processes took 13 min 26 s, at a load average of 22.6 at its start.

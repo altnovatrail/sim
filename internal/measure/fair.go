@@ -38,12 +38,15 @@ type Trace struct {
 	// Corrected is the first answers before the adult corrected the module level, as run.Record
 	// gives it, 0 when no adult did (C-).
 	Corrected int `json:"corrected,omitempty"`
+	// Mastery is what the platform holds mastered at the end of the run (M14), as run.Record gives it.
+	// A file that did not record it has none.
+	Mastery *run.Mastery `json:"mastery,omitempty"`
 }
 
 // Traced gives the trace of M11 of one learner's run.
 func Traced(rec *run.Record) *Trace {
 	obs, _ := attempts(rec)
-	t := &Trace{Levels: []float64{}, Bands: []int{}, Guard: rec.Guard, Corrected: rec.Corrected}
+	t := &Trace{Levels: []float64{}, Bands: []int{}, Guard: rec.Guard, Corrected: rec.Corrected, Mastery: rec.Mastery}
 	for _, o := range obs {
 		for k := o.Answers; k < o.Answers+len(o.Items) && k < FairLength; k++ {
 			t.Levels, t.Truth = append(t.Levels, o.Level), append(t.Truth, o.TrueLevel)
@@ -84,7 +87,51 @@ func Fair(grade, reference *Trace) Sums {
 			s.add("M11.band."+side.name, c)
 		}
 	}
+	for _, side := range []struct {
+		name string
+		m    *run.Mastery
+	}{{"grade", grade.Mastery}, {"reference", reference.Mastery}} {
+		if side.m != nil {
+			s.add("M14."+side.name+".skills", float64(side.m.Skills))
+			s.add("M14."+side.name+".held", float64(side.m.Held))
+		}
+	}
 	return s
+}
+
+// GapNumbers are the numbers of M14 read off a cell of pairs of a grade and the reference: how far
+// apart the shares of the skills with a pool that the platform holds mastered at the end stand.
+func GapNumbers() []Number {
+	return []Number{{"M14.gap", func(s Sums) (float64, bool) {
+		g, r := s["M14.grade.skills"], s["M14.reference.skills"]
+		if g <= 0 || r <= 0 {
+			return 0, false
+		}
+		return math.Abs(float64(s["M14.grade.held"]/g) - float64(s["M14.reference.held"]/r)), true
+	}}}
+}
+
+// Mastered gives the sums of M14 of one learner.
+func Mastered(t *Trace) Sums {
+	s := Sums{"M14.learners": 1}
+	if t.Mastery != nil {
+		s.add("M14.skills", float64(t.Mastery.Skills))
+		s.add("M14.held", float64(t.Mastery.Held))
+		s.add("M14.tasks", float64(t.Mastery.Tasks))
+		s.add("M14.false", float64(t.Mastery.False))
+	}
+	return s
+}
+
+// MasteryNumbers are the numbers of M14 read off a cell of learners by their sums of Mastered: of
+// the skills with a pool, the share the platform holds mastered at the end and the share it holds so
+// by their tasks alone; and of those it holds, the share the truth has not mastered.
+func MasteryNumbers() []Number {
+	return []Number{
+		{"M14.held", ratio("M14.held", "M14.skills")},
+		{"M14.tasks", ratio("M14.tasks", "M14.skills")},
+		{"M14.false", ratio("M14.false", "M14.held")},
+	}
 }
 
 // settled gives the answers k before the first of FairAnswers in a row at which two series of

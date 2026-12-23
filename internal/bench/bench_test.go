@@ -49,7 +49,7 @@ func TestRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.Header.Set != seed.Working || f.Header.Rule != "engine" || f.Header.Libraries[Libraries[0]] != "v0.1.24" || f.Header.Libraries[Libraries[1]] != "v0.1.27-0.20261212053930-9708931b551a" {
+	if f.Header.Set != seed.Working || f.Header.Rule != "engine" || f.Header.Libraries[Libraries[0]] != "v0.1.26" || f.Header.Libraries[Libraries[1]] != "v0.1.29-0.20261222225406-0086534ec394" {
 		t.Errorf("the header %+v", f.Header)
 	}
 	var cells []string
@@ -261,6 +261,12 @@ func TestParts(t *testing.T) {
 	other := runTo(t, Config{Populations: []string{"G7"}, Learners: 2, Set: seed.Working, Rule: run.Ceiling, Part: Part{K: 1, N: 3}})
 	fewer := c
 	fewer.Learners, fewer.Part = 4, Part{K: 2, N: 3}
+	byModel := c
+	byModel.ByModel, byModel.Part = true, Part{K: 2, N: 3}
+	model := runTo(t, byModel)
+	if parts[0].Header.Mastery != "" || model.Header.Mastery != ByModel {
+		t.Errorf("the header names the mastery %q, and by the model %q", parts[0].Header.Mastery, model.Header.Mastery)
+	}
 	outside := *parts[1]
 	outside.Header.Part = Part{K: 5, N: 3}
 	for name, ps := range map[string][]*File{
@@ -269,6 +275,7 @@ func TestParts(t *testing.T) {
 		"missing":        {parts[0], parts[1]},
 		"another run":    {parts[0], parts[1], other},
 		"fewer learners": {parts[0], parts[1], runTo(t, fewer)},
+		"by the model":   {model, parts[1], parts[2]},
 		"a part outside": {parts[0], &outside, parts[2]},
 	} {
 		if _, err := Merge(ps); !errors.Is(err, ErrBench) {
