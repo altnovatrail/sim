@@ -42,7 +42,7 @@ func TestAnswerFirst(t *testing.T) {
 				t.Fatalf("%s item %d: first right %v with fraction %v and P* %v", a.Task, res.Place, res.FirstRight, f, ps[res.Place-1])
 			}
 		}
-		if a.End != a.Start+SheetItemSeconds*int64(len(a.Items)) {
+		if a.End != a.Start+ItemSeconds*int64(len(a.Items)) {
 			t.Fatalf("%s: from %d to %d", a.Task, a.Start, a.End)
 		}
 		at = a.End + 3*secondsPerDay
@@ -85,16 +85,21 @@ func TestAnswerClosure(t *testing.T) {
 	}
 }
 
-// A line of a workbook takes a minute.
-func TestAnswerWorkbook(t *testing.T) {
+// A short item, one of a page of six or more, takes a minute; an item of a page of fewer, two.
+func TestAnswerShortItems(t *testing.T) {
 	w := learnerOf(t, "G0", 1, grade3)
 	tk := tasks(t, grade3)[0]
 	a, err := w.Answer(tk, Start)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a.End != Start+WorkbookLineSeconds*int64(len(a.Items)) || len(a.Items) != len(tk.Candidate.Task.Items) {
-		t.Fatalf("a workbook: %d items from %d to %d", len(a.Items), a.Start, a.End)
+	if a.End != Start+ShortItemSeconds*int64(len(a.Items)) || len(a.Items) != len(tk.Candidate.Task.Items) {
+		t.Fatalf("a page of short items: %d items from %d to %d", len(a.Items), a.Start, a.End)
+	}
+	fewer := *tk
+	fewer.Candidate.Task.Items = tk.Candidate.Task.Items[:ShortItemsFrom-1]
+	if a, err = w.Answer(&fewer, Start+secondsPerDay); err != nil || a.End != a.Start+ItemSeconds*(ShortItemsFrom-1) {
+		t.Fatalf("a page of fewer items: %d items from %d to %d, %v", len(a.Items), a.Start, a.End, err)
 	}
 	if _, err := learnerOf(t, "G0", 1, olympiad).Answer(tk, Start); err == nil {
 		t.Error("an answer to a module the learner does not learn: no error")

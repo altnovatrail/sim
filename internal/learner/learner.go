@@ -292,6 +292,11 @@ func (l *Learner) CorrectAfter() int {
 	return l.a.CorrectAfter
 }
 
+// OnTrueBand tells whether the learner has the tasks and the lessons of the truth's band alone (P-).
+func (l *Learner) OnTrueBand() bool {
+	return l.a.TrueBandOnly
+}
+
 // Skill gives the learner's truth of a skill with a verdict, or nil.
 func (l *Learner) Skill(id string) *Skill {
 	return l.skills[id]

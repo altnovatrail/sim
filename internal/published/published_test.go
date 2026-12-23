@@ -83,7 +83,7 @@ func TestReleasePackages(t *testing.T) {
 
 // The kinds of check of the release: numbers, fractions, choices of five options in the check and
 // times on the sheet of olympiad maths, numbers, fractions and choices of three options on the
-// workbook of grade 3 — the options in the check. No cell of predicate is published.
+// pages of grade 3 — the options in the check. No cell of predicate is published.
 func TestReleaseChecks(t *testing.T) {
 	ms := modules(t)
 	count := func(m *pack.Module) map[string]int {

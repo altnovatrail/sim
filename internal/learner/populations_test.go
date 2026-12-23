@@ -383,8 +383,8 @@ func TestPageAssumptions(t *testing.T) {
 	})
 }
 
-// S-unreadable: every twentieth answer of an item on a sheet is unreadable first; none on a
-// workbook.
+// S-unreadable: every twentieth answer of an item on a sheet is unreadable first; none on the
+// canvas of school maths, which is no handwriting sheet.
 func TestUnreadable(t *testing.T) {
 	a := Base()
 	a.UnreadableEvery = 20
@@ -414,7 +414,7 @@ func TestUnreadable(t *testing.T) {
 		at, _ := w.Answer(tasks(t, grade3)[0], Start+int64(k)*secondsPerDay)
 		for _, res := range at.Items {
 			if res.Unreadable {
-				t.Fatal("an unreadable answer on a workbook")
+				t.Fatal("an unreadable answer off a handwriting sheet")
 			}
 		}
 	}
@@ -454,7 +454,7 @@ func syntheticModules(t *testing.T) []*pack.Module {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return []*pack.Module{ms[synthetic.Sheet], ms[synthetic.Workbook]}
+	return []*pack.Module{ms[synthetic.Sheet], ms[synthetic.ShortItems]}
 }
 
 // A-linked: the levels of a learner's two modules are tied as ρ = 0.7 says; without it, they are not.
@@ -470,7 +470,7 @@ func TestLevelCorrelation(t *testing.T) {
 				t.Fatal(err)
 			}
 			x := l.modules[synthetic.Sheet].Level - float64(a.BandStep*float64(l.modules[synthetic.Sheet].StartBand-1))
-			y := l.modules[synthetic.Workbook].Level
+			y := l.modules[synthetic.ShortItems].Level
 			sx, sy, sxx, syy, sxy = sx+x, sy+y, sxx+float64(x*x), syy+float64(y*y), sxy+float64(x*y)
 		}
 		cov := float64(sxy/n) - float64(float64(sx/n)*float64(sy/n))
@@ -496,11 +496,11 @@ func TestTeacher(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, _ := New(seed.Working, "A-unpractised", 0, syntheticModules(t), Base())
-	tables := synthetic.Workbook + "/skill/tables"
+	tables := synthetic.ShortItems + "/skill/tables"
 	if got := l.skills[tables].Offset - b.skills[tables].Offset; math.Abs(got-2) > 1e-12 {
 		t.Errorf("the teaching skill is stronger by %v", got)
 	}
-	if got := l.skills[synthetic.Workbook+"/skill/compare"].Offset - b.skills[synthetic.Workbook+"/skill/compare"].Offset; got != 0 {
+	if got := l.skills[synthetic.ShortItems+"/skill/compare"].Offset - b.skills[synthetic.ShortItems+"/skill/compare"].Offset; got != 0 {
 		t.Errorf("a skill that teaches nothing is stronger by %v", got)
 	}
 	if !l.TrulyMastered(tables, 1) {
@@ -509,7 +509,7 @@ func TestTeacher(t *testing.T) {
 	// A-fading against the same learner without it: the same answers, a mastered teaching skill, and
 	// the stability grows only without fading.
 	ms, _ := synthetic.Modules()
-	page, _ := ms[synthetic.Workbook].Task(synthetic.Workbook + "/task/tables-page-1")
+	page, _ := ms[synthetic.ShortItems].Task(synthetic.ShortItems + "/task/tables-page-1")
 	stability := func(fades bool) (float64, float64) {
 		f := Base()
 		f.TeacherFades = fades

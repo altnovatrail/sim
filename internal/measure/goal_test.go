@@ -17,20 +17,20 @@ import (
 
 // The trace of the goal gives the watched area its time, the censored length when it never came,
 // and E8 on the modules the area does not lead to: none for an area both modules hold, the
-// workbook when its skills are in another area. A run that watches nothing has no trace.
+// short items when their skills are in another area. A run that watches nothing has no trace.
 func TestGoaled(t *testing.T) {
 	ms, err := synthetic.Modules()
 	if err != nil {
 		t.Fatal(err)
 	}
-	wb := *ms[synthetic.Workbook]
-	wb.Areas = slices.Clone(wb.Areas)
-	for i := range wb.Areas {
-		wb.Areas[i].Area = "logic"
+	short := *ms[synthetic.ShortItems]
+	short.Areas = slices.Clone(short.Areas)
+	for i := range short.Areas {
+		short.Areas[i].Area = "logic"
 	}
 	a := learner.Base()
 	a.LearnLevel, a.LearnSkill, a.LearnReturn = 0.005, 0.01, 0.01
-	for k, mods := range [][]*pack.Module{{ms[synthetic.Sheet], ms[synthetic.Workbook]}, {ms[synthetic.Sheet], &wb}} {
+	for k, mods := range [][]*pack.Module{{ms[synthetic.Sheet], ms[synthetic.ShortItems]}, {ms[synthetic.Sheet], &short}} {
 		for n := range 3 {
 			l, err := learner.New(seed.Working, "T-none", n, mods, a)
 			if err != nil {
@@ -64,11 +64,11 @@ func TestGoaled(t *testing.T) {
 			}
 			reviews := 0
 			for _, st := range rec.Steps {
-				if gives(st) && (st.Choice.Reason == engine.ReasonRepetition || st.Choice.Reason == engine.ReasonProbe) && strings.HasPrefix(st.Choice.ID, synthetic.Workbook+"/") {
+				if gives(st) && (st.Choice.Reason == engine.ReasonRepetition || st.Choice.Reason == engine.ReasonProbe) && strings.HasPrefix(st.Choice.ID, synthetic.ShortItems+"/") {
 					reviews++
 				}
 			}
-			if !slices.Equal(g.Outside, []string{synthetic.Workbook}) || g.Reviews != reviews || g.Retained > 4 || g.Retention > float64(g.Retained) {
+			if !slices.Equal(g.Outside, []string{synthetic.ShortItems}) || g.Reviews != reviews || g.Retained > 4 || g.Retention > float64(g.Retained) {
 				t.Errorf("learner %d: outside the area of the sheet %+v, %d reviews", n, g, reviews)
 			}
 		}

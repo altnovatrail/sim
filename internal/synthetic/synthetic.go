@@ -1,8 +1,8 @@
 // Package synthetic builds the bench's own synthetic packages: canonical views in the shape of the
 // modules of the first slice, for the code and the tests of the bench and not to judge candidates
 // by. A sheet with a choice, numbers and a predicate over three bands of grades 1–6, one of whose
-// skills rests on an anchor skill; a workbook of one band of grade 3 with pages of up to ten lines,
-// one of whose skills teaches that anchor. The published packages have neither a skill that rests
+// skills rests on an anchor skill; a module of short items of one band of grade 3, in pages of up to
+// ten, one of whose skills teaches that anchor. The published packages have neither a skill that rests
 // on another module's anchor nor a cell of predicate, so the populations A- and S-predicate run
 // here only. No learner's data is in them: every word is the bench's own.
 package synthetic
@@ -18,11 +18,11 @@ import (
 	"github.com/altnovatrail/spec/types/formatv0"
 )
 
-// The synthetic modules, by full ID, and the anchor skill the workbook teaches and the sheet rests
-// on.
+// The synthetic modules, by full ID, and the anchor skill the short items teach and the sheet
+// rests on.
 const (
-	Sheet    = "synthetic/sheet"
-	Workbook = "synthetic/workbook"
+	Sheet      = "synthetic/sheet"
+	ShortItems = "synthetic/short-items"
 	// Anchor is an anchor skill of the shared taxonomy: the format names no other
 	// (formatv0.SharedTaxonomy), and the published school maths for grade 3 teaches it too, which
 	// matters not, since the synthetic modules never meet the published ones.
@@ -140,13 +140,14 @@ func SheetView() *formatv0.CanonicalView {
 	return cv
 }
 
-// WorkbookView gives the canonical view of the synthetic workbook: one band of grade 3, three skills
-// with a verdict in a chain — the first teaches the anchor skill —, pages of six, eight and ten
-// lines of numbers and choices of three options at difficulties 1, 3 and 5 and another page at 3,
-// and a lesson of each skill.
-func WorkbookView() *formatv0.CanonicalView {
+// ShortItemsView gives the canonical view of the synthetic module of short items: one band of
+// grade 3, three skills with a verdict in a chain — the first teaches the anchor skill —, pages of
+// six, eight and ten items, numbers and choices of three options, at difficulties 1, 3 and 5 and
+// another page at 3, and a lesson of each skill. Every page has the items from which the bench
+// gives an item half the time (learner.ShortItemsFrom).
+func ShortItemsView() *formatv0.CanonicalView {
 	cv := &formatv0.CanonicalView{
-		Manifest: manifest(Workbook, formatv0.SubjectMathematics, []formatv0.AgeCategory{"under_13"}, []formatv0.Grade{3}, []formatv0.Band{{ID: "grade-3", Grades: []formatv0.Grade{3}}}),
+		Manifest: manifest(ShortItems, formatv0.SubjectMathematics, []formatv0.AgeCategory{"under_13"}, []formatv0.Grade{3}, []formatv0.Band{{ID: "grade-3", Grades: []formatv0.Grade{3}}}),
 		SkillGraph: &formatv0.SkillGraph{Skills: map[formatv0.SkillID]formatv0.Skill{
 			"tables":    {Title: "Tables", Assessability: formatv0.SkillAssessabilityVerdict, Teaches: []formatv0.SharedTaxonomy{formatv0.SharedTaxonomy(Anchor)}},
 			"remainder": skill("Remainder", formatv0.SkillAssessabilityVerdict, "tables"),
@@ -160,20 +161,23 @@ func WorkbookView() *formatv0.CanonicalView {
 	for _, skill := range []formatv0.SkillID{"tables", "remainder", "compare"} {
 		for k, page := range []struct {
 			d     int64
-			lines int
+			items int
 		}{{1, 6}, {3, 8}, {5, 10}, {3, 7}} {
 			id := formatv0.TaskID(fmt.Sprintf("%s-page-%d", skill, k+1))
 			var items []formatv0.Item
-			for line := range page.lines {
-				check := &formatv0.WrittenCheck{Kind: formatv0.CheckKindNumber, Key: ptr("56")}
-				if line%3 == 2 {
-					check = &formatv0.WrittenCheck{Kind: formatv0.CheckKindChoice, Key: ptr("<"), Options: []formatv0.Text{"<", ">", "="}}
+			for item := range page.items {
+				// On a sheet of several items a written answer has a zone of its own: a row each, ten a sheet.
+				answer := slotOf(formatv0.CheckKindNumber, 0)
+				answer.Binding = formatv0.AnswerSlotBindingZone
+				answer.Zone = &formatv0.SheetRectangle{Left: 500, Top: int64(item) * 140, Width: 500, Height: 140}
+				if item%3 == 2 {
+					answer = slotOf(formatv0.CheckKindChoice, 3)
 				}
-				items = append(items, formatv0.Item{Line: []formatv0.LinePart{{Text: text("7 × 8")}, {Binding: ptr(formatv0.LinePartBindingBox), Check: check}}})
+				items = append(items, formatv0.Item{Text: text("7 × 8"), AnswerSlots: []formatv0.AnswerSlot{answer}})
 			}
 			cv.Tasks[id] = formatv0.Task{
-				ID: id, Canvas: formatv0.Canvas{Kind: formatv0.CanvasKindWorkbook}, Band: "grade-3", Difficulty: page.d,
-				Statement: statement("Fill in the page."), Solution: statement("A synthetic solution."),
+				ID: id, Canvas: formatv0.Canvas{Kind: formatv0.CanvasKindHandwritingSheet}, Band: "grade-3", Difficulty: page.d,
+				Statement: statement("Answer every item."), Solution: statement("A synthetic solution."),
 				Skills: formatv0.Skills{Primary: []formatv0.SkillID{skill}}, Items: items,
 			}
 		}
@@ -187,7 +191,7 @@ func WorkbookView() *formatv0.CanonicalView {
 }
 
 // views are the synthetic canonical views, by module.
-var views = map[string]func() *formatv0.CanonicalView{Sheet: SheetView, Workbook: WorkbookView}
+var views = map[string]func() *formatv0.CanonicalView{Sheet: SheetView, ShortItems: ShortItemsView}
 
 // read translates the synthetic views once: they are fixed, and so is what they give.
 var read = sync.OnceValues(func() (map[string]*pack.Module, error) {

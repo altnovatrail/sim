@@ -25,3 +25,9 @@ The Go module `go.yaml.in/yaml/v4` v4.0.0, its repository at the tag: [`LICENSE`
 Read 2026-11-08 for the seeds and the distributions.
 
 Wichura, M. J., "Algorithm AS 241: The percentage points of the normal distribution", Applied Statistics 37(3), 1988, pp. 477–484 — the coefficients PPND16. The article was not read here: the coefficients stand as its well-known publication gives them, and a test holds them — Φ(x) through `math.Erfc` returns p from 1e-300 to 1 − 1e-12 within an error of 1e-14 in x, and `inverseNormal(0.975)` = 1.959963984540054.
+
+### 2.8. The Go module `github.com/santhosh-tekuri/jsonschema/v6` v6.0.3
+
+Read 2026-12-22 for the synthetic packages.
+
+The Go module `github.com/santhosh-tekuri/jsonschema/v6` v6.0.3, its repository at the tag: [`LICENSE`](https://github.com/santhosh-tekuri/jsonschema/blob/v6.0.3/LICENSE) — "Apache License, Version 2.0, January 2004".

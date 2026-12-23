@@ -300,3 +300,26 @@ func TestRules(t *testing.T) {
 		t.Errorf("All() has %s", p.Name)
 	}
 }
+
+// The populations P- are the grades of D- on the tasks and the lessons of the truth's band alone,
+// against a reference of their own, found by name, and in no run of all the populations.
+func TestPools(t *testing.T) {
+	if len(Pools) != len(Fairness) {
+		t.Fatalf("%d populations of pools, want %d", len(Pools), len(Fairness))
+	}
+	for i, p := range Pools {
+		a := p.Assumptions(0)
+		if !reflect.DeepEqual(p.Graphs, olympiad) || p.Limit != run.Maths || !p.Fair() || p.Units() != PoolReference {
+			t.Errorf("%s on %v, limit %+v, units of %s", p.Name, p.Graphs, p.Limit, p.Units())
+		}
+		if want := Fairness[i].Assumptions(0).Grade; !a.TrueBandOnly || a.Grade != want || a.TruthGrade != 3 || a.CorrectAfter != 0 {
+			t.Errorf("%s: grade %d, want %d, the truth's %d, the true band alone %v", p.Name, a.Grade, want, a.TruthGrade, a.TrueBandOnly)
+		}
+		if got, ok := Named(p.Name); !ok || got.Name != p.Name {
+			t.Errorf("Named(%q) = %v, %v", p.Name, got.Name, ok)
+		}
+		if slices.ContainsFunc(All(), func(q Population) bool { return q.Name == p.Name }) {
+			t.Errorf("All() has %s", p.Name)
+		}
+	}
+}

@@ -280,7 +280,7 @@ func TestConsolidationFaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	other := ms[synthetic.Workbook] // a module the learner does not learn and the model has no graph of
+	other := ms[synthetic.ShortItems] // a module the learner does not learn and the model has no graph of
 	for name, lay := range map[string]func(c *consolidation) engine.Choice{
 		"the pool": func(c *consolidation) engine.Choice {
 			pool, _ := other.ForAge(c.r.l.Age)

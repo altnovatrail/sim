@@ -294,6 +294,9 @@ func (in Input) check() error {
 	if in.Base == nil || in.Base.Header.Rule != "engine" {
 		return fmt.Errorf("%w: a judgement needs the base's run under the engine's rule", ErrCriterion)
 	}
+	if in.Base.Header.Mastery != "" {
+		return fmt.Errorf("%w: the base's run is without the platform's rules on a skill's tasks", ErrCriterion)
+	}
 	for _, c := range in.Candidates {
 		if c.File == nil || c.File.Header.Rule != "engine" {
 			return fmt.Errorf("%w: candidate %s has no run under the engine's rule", ErrCriterion, c.Name)
@@ -320,6 +323,9 @@ func (in Input) check() error {
 		}
 		if f.Base.Header.Rule != "engine" || f.Candidate.Header.Rule != "engine" {
 			return fmt.Errorf("%w: the confirmation's base and candidate ran under %q and %q", ErrCriterion, f.Base.Header.Rule, f.Candidate.Header.Rule)
+		}
+		if f.Base.Header.Mastery != "" || f.Candidate.Header.Mastery != "" {
+			return fmt.Errorf("%w: a run of the confirmation is without the platform's rules on a skill's tasks", ErrCriterion)
 		}
 		return in.heldOut()
 	}

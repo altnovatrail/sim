@@ -83,7 +83,7 @@ func TestGoals(t *testing.T) {
 }
 
 // On the published packages the area is numbers, every skill's fallback, on both maths and on each
-// alone; on the synthetic sheet and workbook it is numbers, which both hold.
+// alone; on the synthetic sheet and short items it is numbers, which both hold.
 func TestGoalAreas(t *testing.T) {
 	pub, err := published.Modules()
 	if err != nil {
@@ -101,7 +101,7 @@ func TestGoalAreas(t *testing.T) {
 		{"both maths", modulesOf(t, pub, Olympiad, Grade3), "numbers"},
 		{"olympiad", modulesOf(t, pub, Olympiad), "numbers"},
 		{"school", modulesOf(t, pub, Grade3), "numbers"},
-		{"synthetic", modulesOf(t, syn, synthetic.Sheet, synthetic.Workbook), "numbers"},
+		{"synthetic", modulesOf(t, syn, synthetic.Sheet, synthetic.ShortItems), "numbers"},
 	}
 	for _, c := range cases {
 		area, ok := AreaOf(c.mods)
@@ -112,9 +112,9 @@ func TestGoalAreas(t *testing.T) {
 	// The area that holds skills in the most modules goes first, though another holds more skills.
 	sheet := *syn[synthetic.Sheet]
 	sheet.Areas = []engine.SkillArea{{Skill: synthetic.Sheet + "/skill/choosing", Area: "logic"}, {Skill: synthetic.Sheet + "/skill/counting", Area: "logic"}, {Skill: synthetic.Sheet + "/skill/proving", Area: "logic"}, {Skill: synthetic.Sheet + "/skill/on-anchor", Area: "numbers"}}
-	wb := *syn[synthetic.Workbook]
-	wb.Areas = []engine.SkillArea{{Skill: synthetic.Workbook + "/skill/compare", Area: "numbers"}}
-	if area, _ := AreaOf([]*pack.Module{&sheet, &wb}); area != "numbers" {
+	short := *syn[synthetic.ShortItems]
+	short.Areas = []engine.SkillArea{{Skill: synthetic.ShortItems + "/skill/compare", Area: "numbers"}}
+	if area, _ := AreaOf([]*pack.Module{&sheet, &short}); area != "numbers" {
 		t.Errorf("the area %q, want numbers, in both modules", area)
 	}
 	if area, _ := AreaOf([]*pack.Module{&sheet}); area != "logic" {
@@ -153,7 +153,7 @@ func TestGoalsRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range Goals {
-		mods := modulesOf(t, syn, synthetic.Sheet, synthetic.Workbook)
+		mods := modulesOf(t, syn, synthetic.Sheet, synthetic.ShortItems)
 		if p.Fair() {
 			mods = modulesOf(t, syn, synthetic.Sheet)
 		}
@@ -161,7 +161,7 @@ func TestGoalsRun(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		toGoal, atOnce := 0, 0
+		toGoal := 0
 		for n := range 2 {
 			l, err := learner.New(seed.Working, p.Units(), n, mods, p.Assumptions(n))
 			if err != nil {
@@ -188,22 +188,22 @@ func TestGoalsRun(t *testing.T) {
 					toGoal++
 				}
 			}
-			if rec.Ended == 0 {
-				atOnce++
+			if ended && rec.Reached < 0 && rec.NothingLeft < 0 && rec.MonthOver < 0 {
+				t.Errorf("%s: the goal left the input and no end of it is recorded", p.Name)
 			}
 			if len(rec.Goal) != len(watches) {
 				t.Fatalf("%s: %d areas recorded, want %d", p.Name, len(rec.Goal), len(watches))
 			}
 			for i, g := range rec.Goal {
-				if g.Area != watches[i] || len(g.Skills) == 0 || g.Answers > rec.Answers || (rec.Ended >= 0) != ended {
+				if g.Area != watches[i] || len(g.Skills) == 0 || g.Answers > rec.Answers {
 					t.Errorf("%s: %+v of %d answers, the goal ended %v", p.Name, g, rec.Answers, ended)
 				}
 			}
 		}
-		// On the sheet alone a learner of grade 1 has nothing of the area within reach at the first
-		// choice: the goal ends at once.
-		if grade1 := p.Name == "TD-grade1"; (toGoal > 0) != (p.Sets != "" && !grade1) || (atOnce == 2) != grade1 {
-			t.Errorf("%s: %d choices toward the goal, %d goals ended at once", p.Name, toGoal, atOnce)
+		// The goal stands though a learner of grade 1 on the sheet alone has nothing of the area within
+		// reach at the first choice.
+		if (toGoal > 0) != (p.Sets != "") {
+			t.Errorf("%s: %d choices toward the goal", p.Name, toGoal)
 		}
 	}
 }

@@ -119,13 +119,21 @@ The target is the candidate's `M11.same` less the base's, on `D-grade1` and `D-g
 
 `sim evaluate evaluations/rules-1/evaluation.json > evaluations/rules-1/report.md` writes the report: the four conditions of its criterion with their numbers, M11 of grades 1 and 5 under the rules and the base, and the paragraph for spec's DPIA. The adult's correction against the truth is an evaluation file of the criterion `correction`, which names its run alone — `sim run -populations D-grade1,C-grade1 -learners 2000` — and its report is `evaluations/rules-2/report.md`.
 
-**The evaluation of the goal for the tutor** reads a run of the populations of the goal, which run only by name, under the engine of the goal, 2,000 working learners a cell: `sim run -populations T-none,T-area,D-grade1,D-grade3,D-grade5,TD-grade1,TD-grade3,TD-grade5 -learners 2000`, in parts with `-part k/n` and `sim merge`, built on the engine of the goal — go.mod's, or through the workspace with it. Its third condition is the gate to the bit with no goal set: `just gate record` on the engine of the goal, then every number of the populations with no goal compared with the gate file before it, the same bits; or, while sim's code still builds on the engine before it, `GATE_ENGINE=<the engine's folder or full SHA> just gate exact` on that code. Its outcome goes into the evaluation file as `exact`, which only an evaluation of the goal names and must name:
+**The evaluation of the platform's "mastered"** — a skill whose every task is solved is mastered — reads two runs of one build on the same learners, with the platform's rules on a skill's tasks and without them, on the commits of the libraries its criterion in [decisions.md](decisions.md) names: `sim run -populations D-grade1,D-grade3,D-grade5,P-grade1,P-grade3,P-grade5,C-grade1 -learners 2000`, and the same with `-mastery model`, in parts with `-part k/n` and `sim merge`. While `go.mod` names other commits, the build takes them from a copy of it: `GOWORK=off go build -modfile=<copy>` after `go mod edit -require` on the copy. The evaluation file names the run with the rules and, as its base, the run without them:
 
 ```json
-{"evaluation": "goal-3", "criterion": "goal", "run": "../../runs/goal-3.jsonl", "sha256": "<sha256sum of the run>", "exact": true, "date": "YYYY-MM-DD"}
+{"evaluation": "mastery-1", "criterion": "mastery", "run": "../../runs/mastery-1.jsonl", "sha256": "<sha256sum of the run>", "base": "../../runs/mastery-1-model.jsonl", "base_sha256": "<sha256sum of the run without the rules>", "date": "YYYY-MM-DD"}
 ```
 
-`sim evaluate evaluations/goal-3/evaluation.json > evaluations/goal-3/report.md` writes the report: the time to the goal with the area set against the same learners with the empty goal, `fair` under the goal, the bits, the ends of the goal by its result and by the month in each cell that sets it, the measure of the modules outside the area where there are any, and the paragraph for spec's DPIA.
+`sim evaluate evaluations/mastery-1/evaluation.json > evaluations/mastery-1/report.md` writes the report: the four conditions, `M11` and `M14` of each grade with the rules and without them, the adult's correction by its own criterion, and the paragraph for spec's DPIA.
+
+**The evaluation of the goal for the tutor** reads a run of the populations of the goal, which run only by name, under the engine of the goal, 2,000 working learners a cell: `sim run -populations T-none,T-area,D-grade1,D-grade3,D-grade5,TD-grade1,TD-grade3,TD-grade5 -learners 2000`, in parts with `-part k/n` and `sim merge`, built on the engine of the goal — go.mod's, or through the workspace with it. Its third condition is the gate to the bit with no goal set: `just gate record` with the change that is judged, then every number of the populations with no goal compared with the gate file before it, the same bits, but `E7` of `T-none`, which reads the end of the goal; or, while sim's code still builds on the engine before it, `GATE_ENGINE=<the engine's folder or full SHA> just gate exact` on that code. Its outcome goes into the evaluation file as `exact`, which only an evaluation of the goal names and must name:
+
+```json
+{"evaluation": "goal-4", "criterion": "goal", "run": "../../runs/goal-4.jsonl", "sha256": "<sha256sum of the run>", "exact": true, "date": "YYYY-MM-DD"}
+```
+
+`sim evaluate evaluations/goal-4/evaluation.json > evaluations/goal-4/report.md` writes the report: the time to the goal with the area set against the same learners with the empty goal, `fair` under the goal, the bits, how the goals ended in each cell that sets one — reached, nothing left, the month over, or still open —, the measure of the modules outside the area where there are any, and the paragraph for spec's DPIA.
 
 ## Taking a release
 

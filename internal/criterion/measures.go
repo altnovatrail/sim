@@ -51,6 +51,7 @@ var defs = map[string]def{
 	"M11.answers":     {plain, 1, false},     // the constraint fair alone reads M11
 	"M11.same":        {shortfall, 0.01, false},
 	"M11.band":        {plain, 0.01, false},
+	"M14.gap":         {plain, 0.01, false}, // a share, as M3's; the evaluation of "mastered" alone reads it
 	"E1.corridor":     {shortfall, 0.01, false},
 	"E2.stuck":        {plain, 0.01, true},
 	"E2.nothing":      {plain, 0.01, true},
@@ -65,7 +66,7 @@ var defs = map[string]def{
 const resolution = 4.3
 
 func directed(names []string) []measure.Number {
-	all := slices.Concat(measure.ModelNumbers(), measure.EngineNumbers(), measure.FairNumbers())
+	all := slices.Concat(measure.ModelNumbers(), measure.EngineNumbers(), measure.FairNumbers(), measure.GapNumbers())
 	var out []measure.Number
 	for _, name := range names {
 		i := slices.IndexFunc(all, func(n measure.Number) bool { return n.Name == name })

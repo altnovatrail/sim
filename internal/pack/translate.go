@@ -232,8 +232,7 @@ var checkKind = map[formatv0.CheckKind]learnermodel.CheckKind{
 	formatv0.CheckKindTime:      learnermodel.CheckKindTime,
 }
 
-// slot is a place of an answer of an item, whichever way the item holds it: an answer slot of a
-// sheet, or a part of a line of a workbook that has a check.
+// slot is what the bench reads of an answer slot of an item.
 type slot struct {
 	kind    formatv0.CheckKind
 	options int // a choice's options: beside the check, or in it
@@ -245,16 +244,6 @@ func slots(it formatv0.Item) []slot {
 	for _, sl := range it.AnswerSlots {
 		s := slot{kind: sl.Check.Kind, options: len(sl.Options) + len(sl.Check.Options)}
 		for _, tv := range sl.Check.TrapValues {
-			s.traps = append(s.traps, tv.Trap)
-		}
-		out = append(out, s)
-	}
-	for _, part := range it.Line {
-		if part.Check == nil {
-			continue
-		}
-		s := slot{kind: part.Check.Kind, options: len(part.Check.Options)}
-		for _, tv := range part.Check.TrapValues {
 			s.traps = append(s.traps, tv.Trap)
 		}
 		out = append(out, s)

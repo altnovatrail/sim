@@ -52,7 +52,13 @@ type Header struct {
 	Packages []published.Package `json:"packages,omitempty"`
 	// Invariants tells that each line records the breaches of I1–I4 on its run: under the engine.
 	Invariants bool `json:"invariants"`
+	// Mastery is "model" when the run held mastered what the model does alone (Config.ByModel), and
+	// empty when it held the platform's rule.
+	Mastery string `json:"mastery,omitempty"`
 }
+
+// ByModel is Header.Mastery of a run without the platform's rules on a skill's tasks.
+const ByModel = "model"
 
 // Line is one learner of a cell: its population, graph and number, and the sums of its run — of the
 // measures of the model and of the engine, and under the engine of the note E6 too — and the
@@ -72,11 +78,15 @@ type Line struct {
 	// Goal is the trace of E7 and E8 of the learner's run, in a cell of the goal for the tutor that
 	// watches an area alone: no other line has it.
 	Goal *measure.GoalTrace `json:"goal,omitempty"`
-	// Ended is the first answers by the choice at which the goal for the tutor the run set ended by
-	// its result, and MonthOver by the choice at which it ended since a month had passed: a line
-	// whose run set none, or whose goal did not end so, has none.
-	Ended     *int `json:"ended,omitempty"`
-	MonthOver *int `json:"month_over,omitempty"`
+	// Reached, NothingLeft and MonthOver are the first answers by the moment the goal for the tutor
+	// the run set ended: reached by its area's level, with nothing of the area left to do, or since a
+	// month had passed. A line whose run set none, or whose goal did not end so, has none.
+	Reached     *int `json:"reached,omitempty"`
+	NothingLeft *int `json:"nothing_left,omitempty"`
+	MonthOver   *int `json:"month_over,omitempty"`
+	// EmptyPreview is the end the goal had before it ended as the platform ends it, by an empty preview
+	// of its area. No run writes it; it is read so that the evaluation of the goal refuses such a run.
+	EmptyPreview *int `json:"ended,omitempty"`
 }
 
 // Config is what to run: the populations by name, the learners of each graph, the set and the rule;
@@ -91,6 +101,9 @@ type Config struct {
 	Commits     map[string]string
 	Part        Part
 	Repeat      bool
+	// ByModel leaves out the platform's rules on a skill's tasks, to judge them against a run without
+	// them.
+	ByModel bool
 	// Packages take the place of the pinned packages of their modules, and only the graphs whose every
 	// module is one of them run.
 	Packages []Package
@@ -248,6 +261,9 @@ func Run(c Config, w io.Writer) error {
 	buf := bufio.NewWriter(w)
 	enc := json.NewEncoder(buf)
 	h := Header{Set: c.Set, Rule: rule, Libraries: names, Invariants: c.Rule == run.Engine, Populations: c.Populations, Learners: c.Learners, Repeat: c.Repeat, Part: c.Part, Packages: taken}
+	if c.ByModel {
+		h.Mastery = ByModel
+	}
 	if err := enc.Encode(h); err != nil {
 		return err
 	}
@@ -311,6 +327,9 @@ func runOne(c Config, p population.Population, mods []*pack.Module, n int) (*run
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrBench, err)
 	}
+	if c.ByModel {
+		r.ByModel()
+	}
 	return r.Use(c.Rule).Aim(goal, watches).All()
 }
 
@@ -339,8 +358,11 @@ func one(c Config, p population.Population, graph []string, mods []*pack.Module,
 			line.Fair = measure.Traced(rec)
 		}
 		line.Goal = measure.Goaled(rec)
-		if rec.Ended >= 0 {
-			line.Ended = &rec.Ended
+		if rec.Reached >= 0 {
+			line.Reached = &rec.Reached
+		}
+		if rec.NothingLeft >= 0 {
+			line.NothingLeft = &rec.NothingLeft
 		}
 		if rec.MonthOver >= 0 {
 			line.MonthOver = &rec.MonthOver
@@ -376,7 +398,7 @@ func Merge(parts []*File) (*File, error) {
 	out.Header.Part = Part{}
 	for _, f := range parts {
 		h := f.Header
-		if h.Set != first.Set || h.Rule != first.Rule || h.Invariants != first.Invariants || !maps.Equal(h.Libraries, first.Libraries) ||
+		if h.Set != first.Set || h.Rule != first.Rule || h.Mastery != first.Mastery || h.Invariants != first.Invariants || !maps.Equal(h.Libraries, first.Libraries) ||
 			!slices.Equal(h.Populations, first.Populations) || h.Learners != first.Learners || h.Repeat != first.Repeat || !slices.Equal(h.Packages, first.Packages) || max(1, h.Part.N) != n {
 			return nil, fmt.Errorf("%w: part %d of %d is not of the run of part %d of %d", ErrBench, h.Part.K, h.Part.N, first.Part.K, first.Part.N)
 		}

@@ -68,16 +68,18 @@ func of(t *testing.T, packages []Package, id string) Package {
 // the server part anew, as module-kit build would write the package of a pull request.
 func edited(t *testing.T, p Package, folder string, view func(*formatv0.CanonicalView), inventory func(*formatv0.Inventory)) Package {
 	t.Helper()
-	var cv formatv0.CanonicalView
 	var inv formatv0.Inventory
-	if err := json.Unmarshal(p.Server, &cv); err != nil {
-		t.Fatal(err)
-	}
 	if err := json.Unmarshal(p.Inventory, &inv); err != nil {
 		t.Fatal(err)
 	}
+	// Read as the bench reads a release, so that a package of the pinned version keeps its items'
+	// answers, which the types alone would lose.
+	cv, _, err := pack.ReadFiles(p.Inventory, p.Server, &formatv0.Entry{ModuleFormatVersion: inv.ModuleFormatVersion, PackageDigest: pack.Digest(p.Inventory)})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if view != nil {
-		view(&cv)
+		view(cv)
 	}
 	server, err := json.Marshal(cv)
 	if err != nil {
@@ -203,13 +205,13 @@ func TestChanges(t *testing.T) {
 			t.Errorf("a package of a build of the version of the pin, against the index %v: %v", in != nil, err)
 		}
 	}
-	before := edited(t, o, "before", func(cv *formatv0.CanonicalView) { cv.Manifest.ModuleFormatVersion = "0.9" }, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.9" })
+	before := edited(t, o, "before", func(cv *formatv0.CanonicalView) { cv.Manifest.ModuleFormatVersion = "0.10" }, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.10" })
 	for _, in := range []*formatv0.ModuleIndex{nil, idx} {
 		if _, err := Changes(in, pub, []Package{before}); !errors.Is(err, pack.ErrFormat) {
 			t.Errorf("a package of a build of the version before pack.Format, against the index %v: %v", in != nil, err)
 		}
 	}
-	newer := edited(t, o, "newer", nil, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.11" })
+	newer := edited(t, o, "newer", nil, func(inv *formatv0.Inventory) { inv.ModuleFormatVersion = "0.12" })
 	if got, err := Changes(idx, pub, []Package{newer}); err != nil || got[0].State != Transition || got[0].Read != nil {
 		t.Errorf("a transition of the format: %+v, %v", got, err)
 	}
@@ -338,6 +340,7 @@ func TestThresholds(t *testing.T) {
 		"a breach":                 {func(f *bench.File) { f.Lines[3].Breaches = []string{"I2: a code"} }, "an invariant: I2"},
 		"a part":                   {func(f *bench.File) { f.Header.Part = bench.Part{K: 0, N: 2} }, "the run is not the gate's"},
 		"no repeat":                {func(f *bench.File) { f.Header.Repeat = false }, "the run is not the gate's"},
+		"by the model alone":       {func(f *bench.File) { f.Header.Mastery = bench.ByModel }, "without the platform's rules"},
 		"a learner short":          {func(f *bench.File) { f.Lines = f.Lines[1:] }, "has 29 learners"},
 		"a caller's library":       {func(f *bench.File) { f.Header.Libraries["github.com/altnovatrail/engine"] = strings.Repeat("e", 40) }, "the run took github.com/altnovatrail/engine"},
 		"a cell not covered":       {func(f *bench.File) { f.Header.Packages = f.Header.Packages[:1] }, "and the packages do not cover it"},

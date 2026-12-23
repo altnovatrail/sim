@@ -75,6 +75,10 @@ func (r *Run) skillsOf(ro learnermodel.Readout, m *pack.Module, at int64) ([]Ski
 	}
 	var out []SkillObs
 	for _, sr := range ro.Modules[i].Skills {
+		// The measures of the model read its own "mastered".
+		if byTasksAlone(sr) {
+			sr.Mastered, sr.MasteryBand = false, learnermodel.BandRef{}
+		}
 		truth, retention, ok := r.l.Truth(sr.Skill, at)
 		if !ok {
 			continue

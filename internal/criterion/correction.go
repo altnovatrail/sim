@@ -46,37 +46,46 @@ func EvaluateCorrection(c Correction) (*CorrectionResult, error) {
 	if err := onCandidate("the run of the correction", c.Run, c.Pins); err != nil {
 		return nil, err
 	}
+	out := &CorrectionResult{Correction: c}
+	if err := out.read(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// read reads the cells of the correction off its run, and whether the criterion holds.
+func (r *CorrectionResult) read() error {
 	cells := map[string][]bench.Line{}
-	for _, l := range c.Run.Lines {
+	for _, l := range r.Run.Lines {
 		cell := l.Population + "/" + strings.Join(l.Graph, "+")
 		if cell != correctionCell && cell != uncorrectedCell {
 			continue
 		}
 		if l.Fair == nil || len(l.Fair.Truth) == 0 {
-			return nil, fmt.Errorf("%w: learner %s/%d has no truth in its trace", ErrCriterion, cell, l.N)
+			return fmt.Errorf("%w: learner %s/%d has no truth in its trace", ErrCriterion, cell, l.N)
 		}
 		cells[cell] = append(cells[cell], l)
 	}
 	corrected, plain := cells[correctionCell], cells[uncorrectedCell]
 	switch {
 	case len(corrected) < decisive || len(plain) < decisive:
-		return nil, fmt.Errorf("%w: cells %s and %s have %d and %d learners, and the evaluation reads %d", ErrCriterion, correctionCell, uncorrectedCell, len(corrected), len(plain), decisive)
+		return fmt.Errorf("%w: cells %s and %s have %d and %d learners, and the evaluation reads %d", ErrCriterion, correctionCell, uncorrectedCell, len(corrected), len(plain), decisive)
 	case !slices.EqualFunc(corrected, plain, func(a, b bench.Line) bool { return a.N == b.N }):
-		return nil, fmt.Errorf("%w: cell %s is not of the learners of %s", ErrCriterion, correctionCell, uncorrectedCell)
+		return fmt.Errorf("%w: cell %s is not of the learners of %s", ErrCriterion, correctionCell, uncorrectedCell)
 	}
-	out := &CorrectionResult{Correction: c, Learners: len(corrected)}
+	r.Learners = len(corrected)
 	var a, b []measure.Sums
 	for i := range corrected {
 		a, b = append(a, measure.Caught(corrected[i].Fair)), append(b, measure.Caught(plain[i].Fair))
-		out.Corrected += b2i(corrected[i].Fair.Corrected > 0)
+		r.Corrected += b2i(corrected[i].Fair.Corrected > 0)
 	}
 	var err error
-	if out.Numbers, err = measure.ReadPair(referenceCell, corrected[0].Graph, a, b, measure.TruthNumbers()); err != nil {
-		return nil, err
+	if r.Numbers, err = measure.ReadPair(referenceCell, corrected[0].Graph, a, b, measure.TruthNumbers()); err != nil {
+		return err
 	}
-	same := out.Numbers[1].Diff
-	out.Holds = same.Read && same.Low > 0
-	return out, nil
+	same := r.Numbers[1].Diff
+	r.Holds = same.Read && same.Low > 0
+	return nil
 }
 
 // onCandidate holds a run of the rules to the libraries the criterion of the rules names:

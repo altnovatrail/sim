@@ -1,6 +1,7 @@
 package invariant
 
 import (
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -207,6 +208,30 @@ func TestBreaches(t *testing.T) {
 			}
 		})
 	}
+	t.Run("I2 a probe of a skill mastered by its tasks alone", func(t *testing.T) {
+		_, probe := first(t, rec, func(s run.Step) bool { return s.Choice.Reason == engine.ReasonProbe })
+		if got := reasonCode(probe); len(got) != 0 {
+			t.Fatal(got)
+		}
+		ids := probe.Skills()
+		for at, breaks := range map[int64]bool{math.MaxInt64: true, math.MaxInt64 - 1: false} {
+			bad := probe
+			ro := probe.Input.Readout
+			ro.Modules = slices.Clone(ro.Modules)
+			for i := range ro.Modules {
+				ro.Modules[i].Skills = slices.Clone(ro.Modules[i].Skills)
+				for k := range ro.Modules[i].Skills {
+					if sk := &ro.Modules[i].Skills[k]; slices.Contains(ids, sk.Skill) {
+						sk.Mastered, sk.Review = true, learnermodel.ReviewDate{At: at}
+					}
+				}
+			}
+			bad.Input.Readout = ro
+			if got := reasonCode(bad); (len(got) > 0) != breaks {
+				t.Errorf("the review at %d: breaches %v", at, got)
+			}
+		}
+	})
 	t.Run("I2 holds on the step as it was", func(t *testing.T) {
 		if got := reasonCode(s); len(got) != 0 {
 			t.Fatal(got)

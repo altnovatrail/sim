@@ -16,6 +16,7 @@ import (
 	"github.com/altnovatrail/sim/internal/gate"
 	"github.com/altnovatrail/sim/internal/measure"
 	"github.com/altnovatrail/sim/internal/population"
+	runpkg "github.com/altnovatrail/sim/internal/run"
 	"github.com/altnovatrail/sim/internal/seed"
 )
 
@@ -183,7 +184,7 @@ func TestEvaluateCorrection(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := &bench.File{Header: bench.Header{Set: seed.Working, Rule: "engine", Learners: criterion.Decisive, Invariants: true, Populations: []string{"D-grade1", "C-grade1"},
-		Libraries: map[string]string{"github.com/altnovatrail/engine": "v0.1.27-0.20261212053930-9708931b551a", "github.com/altnovatrail/learner-model": "v0.1.13-0.20261116235821-" + criterion.RulesCandidate[:12]}}}
+		Libraries: map[string]string{"github.com/altnovatrail/engine": "v0.1.29", "github.com/altnovatrail/learner-model": "v0.1.13-0.20261116235821-" + criterion.RulesCandidate[:12]}}}
 	for _, p := range f.Header.Populations {
 		for n := range criterion.Decisive {
 			tr := &measure.Trace{Levels: make([]float64, measure.FairLength), Truth: make([]float64, measure.FairLength), Bands: []int{1}}
@@ -297,5 +298,68 @@ func TestEvaluateGoal(t *testing.T) {
 	e.Criterion, e.Exact = "correction", &exact
 	if got := run([]string{"evaluate", write(e)}, &stdout, &stderr); got != 1 {
 		t.Errorf("a correction that says whether the gate held: sim evaluate = %d", got)
+	}
+}
+
+// sim evaluate reads an evaluation of the platform's mastery: the run with the platform's rules and
+// the run without them, which sim run -mastery model writes, each by the SHA-256 it names.
+func TestEvaluateMastery(t *testing.T) {
+	dir := t.TempDir()
+	folder := filepath.Join(dir, "evaluations", "mastery-1")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	if got := run([]string{"run", "-populations", "P-grade1", "-learners", "1", "-mastery", "model"}, &stdout, &stderr); got != 0 || !strings.Contains(stdout.String(), `"mastery":"model"`) {
+		t.Fatalf("sim run -mastery model = %d: %s", got, stderr.String())
+	}
+	write := func(name, mastery string) string {
+		f := &bench.File{Header: bench.Header{Set: seed.Working, Rule: "engine", Learners: criterion.Decisive, Invariants: true, Mastery: mastery,
+			Libraries: map[string]string{"github.com/altnovatrail/engine": "v0.1.29-0.20261222225406-" + criterion.MasteryEngine[:12], "github.com/altnovatrail/learner-model": "v0.1.26"}}}
+		tr := &measure.Trace{Levels: make([]float64, measure.FairLength), Truth: make([]float64, measure.FairLength), Bands: []int{1}, Mastery: &runpkg.Mastery{Skills: 2, Held: 1, Tasks: 1}}
+		for _, p := range slices.Concat(population.Fairness, population.Pools, population.Rules) {
+			f.Header.Populations = append(f.Header.Populations, p.Name)
+			for n := range criterion.Decisive {
+				f.Lines = append(f.Lines, bench.Line{Population: p.Name, Graph: []string{population.Olympiad}, N: n, Sums: measure.Sums{"learners": 1}, Fair: tr})
+			}
+		}
+		var b bytes.Buffer
+		if err := bench.Write(f, &b); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), b.Bytes(), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		sum := sha256.Sum256(b.Bytes())
+		return hex.EncodeToString(sum[:])
+	}
+	good := evaluation{Evaluation: "mastery-1", Criterion: "mastery", Run: "../../run.jsonl", SHA256: write("run.jsonl", ""),
+		Base: "../../model.jsonl", BaseSHA256: write("model.jsonl", bench.ByModel), Date: "2026-12-22"}
+	evaluate := func(change func(*evaluation)) int {
+		e := good
+		change(&e)
+		body, _ := json.Marshal(e)
+		path := filepath.Join(folder, "evaluation.json")
+		if err := os.WriteFile(path, body, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		stdout.Reset()
+		stderr.Reset()
+		return run([]string{"evaluate", path}, &stdout, &stderr)
+	}
+	if got := evaluate(func(*evaluation) {}); got != 0 {
+		t.Fatalf("sim evaluate = %d: %s", got, stderr.String())
+	}
+	if want := "The rule is fair by the grade"; !strings.Contains(stdout.String(), want) {
+		t.Errorf("the report does not say %q:\n%s", want, stdout.String())
+	}
+	for name, change := range map[string]func(*evaluation){
+		"no run without the rules": func(e *evaluation) { e.Base, e.BaseSHA256 = "", "" },
+		"another file":             func(e *evaluation) { e.BaseSHA256 = strings.Repeat("0", 64) },
+		"the same run twice":       func(e *evaluation) { e.Base, e.BaseSHA256 = e.Run, e.SHA256 },
+	} {
+		if got := evaluate(change); got != 1 {
+			t.Errorf("%s: sim evaluate = %d: %s", name, got, stderr.String())
+		}
 	}
 }

@@ -42,8 +42,9 @@ sim is NovaTrail's learner simulator. Its commands:
   judge    judge candidates against the base by a criterion, as a judgement
            file names them, and write the report
   evaluate evaluate the base by the criterion of fairness by the grade, of the
-           rules, of the correction or of the goal for the tutor, as an
-           evaluation file names its run, and write the report
+           rules, of the correction, of the goal for the tutor or of the
+           platform's mastery, as an evaluation file names its run, and write
+           the report
   merge    merge the files of the parts of a run into the file of the whole
   paths    read the paths of the score off the decisive runs of the base and
            of the ceiling into the file the criterion holds, and write
@@ -139,6 +140,7 @@ func runCommand(args []string, stdout, stderr io.Writer) error {
 	learners := fs.Int("learners", 100, "the learners of each graph of each population")
 	set := fs.String("set", "working", "the set of learners: working, or held-out-<criterion>-<n> or held-out-<criterion>-<variant>-<n>")
 	rule := fs.String("rule", "engine", "the rule that chooses: engine, or ceiling")
+	mastery := fs.String("mastery", "platform", "what is mastered: platform, or model, without the platform's rules on a skill's tasks")
 	out := fs.String("out", "", "the file of results; stdout when empty")
 	commits := commitFlag(fs)
 	part := partFlag(fs)
@@ -153,6 +155,13 @@ func runCommand(args []string, stdout, stderr io.Writer) error {
 		c.Rule = runpkg.Ceiling
 	default:
 		return fmt.Errorf("no rule %q: engine or ceiling", *rule)
+	}
+	switch *mastery {
+	case "platform":
+	case bench.ByModel:
+		c.ByModel = true
+	default:
+		return fmt.Errorf("no mastery %q: platform or model", *mastery)
 	}
 	if *pops == "all" {
 		c.Populations = bench.Populations(c.Rule)
@@ -462,7 +471,8 @@ func readDigest(path string) (*bench.File, string, error) {
 }
 
 // evaluation is an evaluation file, in its folder evaluations/<name>/; its run is relative to it,
-// and its date is YYYY-MM-DD. The criterion "rules" names the base's run beside its own;
+// and its date is YYYY-MM-DD. The criterion "rules" names the base's run beside its own, and
+// "mastery" the run without the platform's rules on a skill's tasks;
 // "correction" names its run alone; "goal" names its run and whether the gate held every number to
 // the bit with the engine of the goal, exact; fairness by the grade names no criterion and no base.
 type evaluation struct {
@@ -477,7 +487,7 @@ type evaluation struct {
 }
 
 // evaluateCommand is "sim evaluate": it writes the report of an evaluation only once its run, and
-// for "rules" the base's run too, is the file of the SHA-256 the evaluation file names.
+// for "rules" and "mastery" the base's run too, is the file of the SHA-256 the evaluation file names.
 func evaluateCommand(args []string, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("evaluate", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -532,6 +542,17 @@ func evaluateCommand(args []string, stdout, stderr io.Writer) error {
 		}
 		return r.Write(stdout)
 	}
+	if e.Criterion == "mastery" {
+		in := criterion.Mastery{Name: e.Evaluation, Date: e.Date, Version: version, Run: base, RunDigest: e.SHA256, WithoutDigest: e.BaseSHA256}
+		if in.Without, err = read(e.Base, e.BaseSHA256); err != nil {
+			return err
+		}
+		r, err := criterion.EvaluateMastery(in)
+		if err != nil {
+			return err
+		}
+		return r.Write(stdout)
+	}
 	if e.Criterion == "rules" {
 		in := criterion.Rules{Name: e.Evaluation, Date: e.Date, Version: version, Run: base, RunDigest: e.SHA256, BaseDigest: e.BaseSHA256, Pins: pinned}
 		if in.Base, err = read(e.Base, e.BaseSHA256); err != nil {
@@ -576,15 +597,16 @@ func readEvaluation(name string) (evaluation, error) {
 	if !isSHA256(e.SHA256) {
 		return e, fmt.Errorf("%s: the SHA-256 %q, not 64 digits of hex", name, e.SHA256)
 	}
+	against := e.Criterion == "rules" || e.Criterion == "mastery"
 	switch {
-	case e.Criterion == "rules" && (e.Base == "" || !isSHA256(e.BaseSHA256)):
-		return e, fmt.Errorf("%s: an evaluation of the rules names the base's run %q by the SHA-256 %q", name, e.Base, e.BaseSHA256)
-	case e.Criterion != "rules" && e.Criterion != "correction" && e.Criterion != "goal" && e.Criterion != "":
-		return e, fmt.Errorf("%s: no criterion %q of an evaluation: rules, correction, goal, or none for fairness by the grade", name, e.Criterion)
+	case against && (e.Base == "" || !isSHA256(e.BaseSHA256)):
+		return e, fmt.Errorf("%s: an evaluation of the %s names the base's run %q by the SHA-256 %q", name, e.Criterion, e.Base, e.BaseSHA256)
+	case !against && e.Criterion != "correction" && e.Criterion != "goal" && e.Criterion != "":
+		return e, fmt.Errorf("%s: no criterion %q of an evaluation: rules, correction, goal, mastery, or none for fairness by the grade", name, e.Criterion)
 	case (e.Criterion == "goal") != (e.Exact != nil):
 		return e, fmt.Errorf("%s: an evaluation of the goal, and it alone, says whether the gate held every number to the bit, exact", name)
-	case e.Criterion != "rules" && (e.Base != "" || e.BaseSHA256 != ""):
-		return e, fmt.Errorf("%s: only an evaluation of the rules names a base's run beside its own", name)
+	case !against && (e.Base != "" || e.BaseSHA256 != ""):
+		return e, fmt.Errorf("%s: only an evaluation of the rules or of the platform's mastery names a base's run beside its own", name)
 	}
 	if abs, err := filepath.Abs(filepath.Dir(name)); err == nil && filepath.Base(filepath.Dir(abs)) == "evaluations" && e.Evaluation != filepath.Base(abs) {
 		return e, fmt.Errorf("%s: the evaluation file names the evaluation %q, and lies in the folder of %s", name, e.Evaluation, filepath.Base(abs))

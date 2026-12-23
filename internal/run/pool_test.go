@@ -72,7 +72,7 @@ func TestHolds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sheet, workbook, grade := ms[synthetic.Sheet], ms[synthetic.Workbook], modules(t, grade3)[0]
+	sheet, short, grade := ms[synthetic.Sheet], ms[synthetic.ShortItems], modules(t, grade3)[0]
 	onAnchor, withPre := "", ""
 	for _, s := range sheet.Graph.Skills {
 		if slices.Contains(s.Prerequisites, synthetic.Anchor) {
@@ -93,7 +93,7 @@ func TestHolds(t *testing.T) {
 		for _, c := range []struct {
 			mods  []*pack.Module
 			skill string
-		}{{[]*pack.Module{sheet, workbook}, onAnchor}, {[]*pack.Module{grade}, withPre}} {
+		}{{[]*pack.Module{sheet, short}, onAnchor}, {[]*pack.Module{grade}, withPre}} {
 			l, err := learner.New(seed.Working, "A-linked", 0, c.mods, a)
 			if err != nil {
 				t.Fatal(err)

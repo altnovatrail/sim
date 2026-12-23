@@ -261,6 +261,9 @@ func whole(results *bench.File) []string {
 	if len(h.Packages) > 0 {
 		out = append(out, "the run took packages in place of the pinned ones: it is the gate of the CI of modules, held to thresholds, not bands")
 	}
+	if h.Mastery != "" {
+		out = append(out, "the run is without the platform's rules on a skill's tasks")
+	}
 	count := map[string]int{}
 	for _, l := range results.Lines {
 		count[l.Population+"/"+strings.Join(l.Graph, "+")]++

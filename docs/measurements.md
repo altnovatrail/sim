@@ -80,13 +80,15 @@ How `sim` keeps the tokens that the move to `spec` v0.16.3 and the translation o
 | `-workspaces-sim` — epic E9, and the end of E7's last task with the laying out of E9 | 2026-11-14T15:27 … 2026-11-15T00:31 | 7 | 685 / 227 | 182.2 / 81.8 | 1 | $57.76 |
 | `-workspaces-sim` — epic E11, and the end of E9's last task | 2026-11-15T00:31 … 2026-11-16T01:37 | 5 | 255 / 87 | 153.3 / 70.3 | 0 | $18.71 |
 | `-workspaces-sim` — epic E12: its first task up to its archive, and the end of E11's last task with the laying out of E12 | 2026-11-16T01:37 … 2026-11-16T02:11 | 2 | 75 / 0 | 112.0 / — | 0 | $3.69 |
+| `-workspaces-sim` — epic E10 with the tasks outside it, up to its archive | 2026-11-16T02:11 … 2026-12-22T22:30 | 29 | 1,840 / 623 | 137.1 / 73.9 | 2 | $141.11 |
 
 - The context of a main call fell from 325.5 to 180.3 thousand, −45%; by session it was 178.0, 153.4, 128.8 and 109.5 in its four tasks in turn, while the documents a session reads became English, one task at a time. A subagent's rose from 79.5 to 105.0: here the subagents were translators and blind readers, each of which reads the glossary of spec's `docs/concepts.md` and the rules of translation. Three of the seven sessions, of one, one and five calls, ran no task.
 - The windows differ in work: E2–E5 with code, runs and judgements against the move to a tag and the translation of `docs/`. The comparison by sessions after the task is spec's work.
 - The window of E5, measured in its last task, opens after the commit of the base on `learner-model` v0.1.6 and before 4113692, which laid E5 out, and ends at 02:34, while that task still ran: its last calls are not in the row. It holds the window of the move and the translation above: the same report run again on that window gives 7 sessions and $60.32, so the tasks of the epic itself took 9 sessions and about $82. The context of a main call, 179.4 thousand, is the same as there, 180.3, against 325.5 before them.
 - The window of E7, measured in its last task, opens where that of E5 ended, so it holds the end of E5's last task and the laying out of E7, which ran in that task's session; it ends at 15:27, while E7's last task still ran, and its last calls are not in it. The context of a main call, 172.5 thousand, is near that of E5, 179.4; the cost is about $5 a session, against about $9 in E5. E7 had less to read and write: one change of code, the set of confirmation by the judgement, one decisive run, that of the judgement of `engine-lesson-1` (measurements 1.3), and the base on the release of the chosen not done, `[-]`.
 - The window of E9, measured in its last task, opens where that of E7 ended, so it holds the end of E7's last task, $5.77, and the laying out of E9, a session of its own, $6.28; it ends at 00:31, while E9's last task still ran, and its last calls are not in it. By session: the criterion of fairness $9.55, the populations and the measure $18.13, the constraint of fairness in the criteria and the tag $7.76, the run of the base $8.20, so the four tasks took $43.64. The populations, the measure and the evaluation in code with their tests took the most — 201 calls and 77 of subagents —, and the context of a main call, 182.2 thousand, is near that of E5 and E7.
-- The window of E11, measured in its last task, opens where that of E9 ended, so it holds the end of E9's last task with the discussion of judgement rounds by plan, $7.29, and two short sessions of `spec`'s orchestrator, $0.45; it ends at 01:37, while E11's last task still ran, and its last calls are not in it. By session: the move to `spec` v0.18.3 $6.62, the tables of `run/` $4.34 up to then, its review's subagents among them. No compaction; the context of a main call, 153.3 thousand, is the lowest of the epics, since neither task ran code or long runs.
+- The window of E11, measured in its last task, opens where that of E9 ended, so it holds the end of E9's last task with the discussion of judgement rounds by plan, $7.29, and two short sessions of `spec`'s orchestrator, $0.45; it ends at 01:37, while E11's last task still ran, and its last calls are not in it. By session: the move to `spec` v0.18.3 $6.62, the tables of `run/` $4.34 up to then, its review's subagents among them. No compaction; the context of a main call, 153.3 thousand, is the lowest of the epics up to then, since neither task ran code or long runs.
+- The window of E10 opens where that of E12 ended and closes on the day of its archive, over a month in which its judgement was deferred: most of its sessions are tasks outside the epic. Sessions of `spec`'s orchestrator in clones of `sim` for tasks across repositories are other projects' and not in it.
 
 ## 3. The paths of the targets
 
@@ -342,3 +344,106 @@ The ends of the goal, of 2,000 learners a cell, with the answers they came at:
 | `TD-grade5` | 197: from 2 to 194, the quartiles 103, 130 and 154 | 0 | 38: from 168 to 198 |
 
 On olympiad maths alone a learner of grade 1 has no skill of the area within reach at the first choice, so `TD-grade1` runs with no goal. The empty preview of the other ends is a moment, not the area's end. Within a lesson, after its first answer, the preview of the area gave nothing for the learner 190 of `T-area`, and five skills again at the choice after the lesson; the ends after 1 and 4 answers are of that kind. Of three learners of `TD-grade3` whose goal ended by its result in a run that read the goal only between choices, after 6, 111 and 126 answers, the preview gave skills again a few choices later, and the one whose goal ended after 6 answers held no skill of olympiad maths mastered at the end of the run.
+
+### 4.4. `goal-4`
+
+The goal ended as the platform ends it — by its month, reached by the area's level of 80 on 20 tasks, or with nothing of the area left —, `engine` 0086534ec394 with `learner-model` v0.1.26, 2026-12-23: the populations of `goal-3`, 2,000 working learners a cell, in 20 parts of `sim run`, four at a time, and `sim merge`. The run 30 min by the clock, at a load average of 104 at its start and 84 at its end, neighbouring containers loading the host; SHA-256 `825f24f7…c0fe3b3`; no breach of an invariant; the 6,000 lines of `D-` are those of `mastery-1` to the byte. The gate with no goal set: `just gate record` on the same two libraries, 69 of the 74 numbers the same bits as recorded before; the other five are the `E7` of `T-none` and `T-area`, which read the end, each within its band recorded before.
+
+| Cell | With the goal | With the empty goal | `E7.ratio` |
+|---|---|---|---|
+| `T-area`, `E7.answers` | 130.2 [128; 132.6] | 187.3 [186; 188.4] | 0.6954 [0.6829; 0.7082] |
+| `T-area`, `E7.never` | 0.304 [0.2845; 0.3245] | 0.756 [0.7375; 0.775] | |
+
+`fair` under the goal, worse by at most against the tolerance: grade 1 `M11.answers` 0.5715 against 2.572, `M11.same` 0.002 against 0.02914, `M11.band` 0.03119 against 0.01589 — failed; grade 5 −0.0905 against 3.849, 0.0135 against 0.0433, 0.01513 against 0.01668 — five of six held. The numbers themselves, against the reference:
+
+| Number | Grade 1, no goal | Grade 1, the goal | Grade 5, no goal | Grade 5, the goal |
+|---|---|---|---|---|
+| `M11.answers` | 17.1 | 16.5 | 32.5 | 30.7 |
+| `M11.same` | 0.909 | 0.920 | 0.812 | 0.817 |
+| `M11.band` | 0.0176 [0.0145; 0.0208] | 0.0418 [0.0353; 0.0487] | 0.0064 [0.0041; 0.0098] | 0.0146 [0.0076; 0.0216] |
+
+The ends of the goal, of 2,000 learners a cell, with the answers they came at, the least, the quartiles and the most:
+
+| Cell | Reached | Nothing left | By the month | Open at 200 answers |
+|---|---|---|---|---|
+| `T-area` | 118: 43, 68, 112, 146, 200 | 0 | 0 | 1,882 |
+| `TD-grade1` | 699: 20, 23, 42, 79, 198 | 0 | 40 | 1,261 |
+| `TD-grade3` | 256: 23, 37, 62, 97, 193 | 0 | 47 | 1,697 |
+| `TD-grade5` | 215: 20, 34, 62, 99, 198 | 0 | 41 | 1,744 |
+
+- Of the learners n, 174 reached the goal under grades 1 and 3, 525 under grade 1 alone and 82 under grade 3 alone.
+- Where the gap of grade 1 comes from, read after the run, on groups its result chose: of the 1,219 learners who reached the goal under neither grade, `M11.band` is 0.048 with the goal and 0.025 with none; from the 51st answer on, 25.7 % of their attempts under grade 1 are at the highest band and 30.5 % under grade 3 with the goal, 27.2 % and 29.7 % with none.
+
+### 4.5. The goal on the platform's modules
+
+A look, no run of a criterion, 2026-12-23: the code of `goal-4` on the packages of the release of `modules` v0.6.1, `olympiad-tasks-1` 7.1.0 and `olympiad-tasks-2` 7.0.0, which the simulator reads and no population of its own runs on. Each has one band, 30 skills, 24 or 25 tasks a skill, and three areas by its authors — numbers, logic, space — of 8 to 12 skills. One module a learner, 100 learners for each area of each module; the learner of `G2-half`, who starts at the grade's level, spread 1, and learns by the simulator's assumed speeds; 30 days, a session on 5 days of 7. A session of 10 choices, or of 5; a lesson is one choice of several tasks.
+
+| Choices a session | Tasks a month, the median | Reached | The day and the task of the area's end, medians | Nothing left | The level of the rest at the end, the median |
+|---|---|---|---|---|---|
+| 10 | 263 | 185 of 600, 31 % | 18, 170 | 2 | 65 |
+| 5 | 145 | 55 of 600, 9 % | 12, 74 | 0 | 59 |
+
+- The modules and the areas are alike: 29–34 % at 10 choices, 6–12 % at 5.
+- "Reached" is true: by the end of the month the truth has mastered 99 % and 95 % of the skills of the area of those who reached it, and 54 % and 40 % of the rest.
+- The word comes late for some: of those who did not reach it, 67 of 415 and 59 of 545 had every skill of the area truly mastered by the end of the month.
+- What it rests on: how fast a learner learns, how often they practise and where they start are the simulator's assumptions, checked against no live learner.
+
+## 5. The gate in the CI of modules
+
+### 5.1. The absolute thresholds of `E1`
+
+2026-11-09, before the thresholds of the gate in the CI of `modules` were chosen: 300 working learners a cell, `engine` v0.1.0, the published packages. The thresholds tried were absolute: the share of the issued items with P* below 0.50 at most 25 %, and the share in the corridor at least half of the pool's ceiling.
+
+| Cell | P* below 0.50 | The corridor | Half of the pool's ceiling |
+|---|---|---|---|
+| `G0`, olympiad maths | 52.7 % | 10.9 % | 37.6 % |
+| `G0`, school maths | 48.4 % | 19.0 % | 23.1 % |
+| `G2-half`, olympiad maths | 42.5 % | 11.3 % | 39.4 % |
+| `G2-half`, school maths | 23.9 % | 19.3 % | 34.3 % |
+
+The share below 0.50 kept within 25 % only on `G2-half` of school maths, and the corridor reached half of the ceiling in no cell.
+
+## 6. The platform's "mastered"
+
+### 6.1. `mastery-1`
+
+`engine` 0086534ec394 and `learner-model` v0.1.26, 2026-12-22: the populations `D-grade1`, `D-grade3`, `D-grade5`, `P-grade1`, `P-grade3`, `P-grade5` and `C-grade1`, 2,000 working learners a cell, once with the platform's rules on a skill's tasks and once without them, each in 20 parts of `sim run`, four at a time, and `sim merge`. Both together 52 min by the clock, at a load average of 84 at the start and 29 at the end, neighbouring containers loading the host. SHA-256 with the rules `36596bed…2cffd2`, without them `e7b94e31…3f39dc`; no breach of an invariant in either. The intervals are 95 %; the report is `evaluations/mastery-1/report.md`.
+
+| Cell | `M11.same` with, without | `M14.gap` with, without | `M14.held` with, without | `M14.false` with, without |
+|---|---|---|---|---|
+| `D-grade1` | 0.909, 0.909 | 0.0139, 0.0143 | 0.372, 0.370 | 0.011, 0.006 |
+| `D-grade3` | the reference | the reference | 0.386, 0.384 | 0.013, 0.010 |
+| `D-grade5` | 0.812, 0.812 | 0.0220, 0.0220 | 0.408, 0.406 | 0.026, 0.022 |
+| `P-grade1` | 0.974, 0.9745 | 0.0130, 0.0161 | 0.586, 0.463 | 0.203, 0.010 |
+| `P-grade3` | the reference | the reference | 0.599, 0.479 | 0.200, 0.015 |
+| `P-grade5` | 0.9565, 0.9565 | 0.0203, 0.0228 | 0.619, 0.501 | 0.203, 0.025 |
+
+- **Where a learner can solve every task of a skill, about 20 % of the skills marked mastered are not truly mastered, against 1–3 % without the rule**: the column `M14.false` of `P-`, alike under the three grades. It is an effect of the rule, and the criterion that held does not read it.
+- The skills held by their tasks alone at the end: 63, 53 and 52 of the 38,000 of a cell `D-` under grades 1, 3 and 5, for 63, 53 and 52 learners; 3,308, 3,290 and 3,267 of the 24,000 of a cell `P-`, for 1,840, 1,842 and 1,839 learners. On `P-` the skills held that the truth has not mastered are 2,854, 2,876 and 3,023 with the rules and 107, 173 and 301 without them. The model's own share of them taken as without the rules, 82–84 % of the skills held by their tasks alone are not mastered by the truth: an estimate, since the runs do not count the two apart.
+- Stuck on the small pools, by `E2`, read beside the criterion: with the rules one learner of 2,000 in each cell `P-`, without them one, one and none; "nothing to give" never.
+- The adult's correction, `M13.same`: `C-grade1` 0.56 [0.54; 0.581] against 0.351 [0.3295; 0.372] of `D-grade1`, the difference 0.209 [0.185; 0.233]. Of the 1,037 learners corrected 566 come within the bound, and 148 of the same without the correction; of the 963 whose level stood in the band already, 554 with their run and with `D-grade1`'s, the same bits.
+
+### 6.2. The gate
+
+The simulator with the platform's rules, 250 working learners a cell, 2026-12-23, on the packages of `modules` v0.2.5. On `engine` 9708931 and `learner-model` v0.1.24, the pins before, 6,522 breaches of `I2`: probes of skills mastered by their tasks alone. On `engine` 0086534 and `learner-model` v0.1.26 no breach, and 14 numbers of 74 out of the bands recorded before, the same 14 on both pairs, so the simulator's rules move them, not the libraries:
+
+| Cell | Number | Recorded before | Now |
+|---|---|---|---|
+| `G0`, school maths | `M1.rms.200` | 0.222 | 0.357 |
+| `G0`, school maths | `M4.false.all` | not read | 0 |
+| `G0`, school maths | `M6.late` | not read | 15.3 |
+| `G2`, school maths | `M3.lag` | −2.70 | −1.20 |
+| `G2`, school maths | `E1.corridor` | 0.131 | 0.189 |
+| `G2-half`, school maths | `M3.lag` | −1.25 | −0.618 |
+| `F-model`, school maths | `M2.brier.after7` | 0.158 | 0.183 |
+| `F-model`, school maths | `M5.caught` | 0.659 | 51.7 |
+| `F-model`, school maths | `M5.never` | 0.004 | 0.090 |
+| `F-model`, school maths | `E3.late` | not read | 0.848 |
+| `F-model`, school maths | `E2.stuck` | 0.232 | 0.012 |
+| `A-linked`, both maths | `M9.hasFalse` | not read | 0 |
+| `T-none`, both maths | `E7.answers.area` | 178.9 | 192.2 |
+| `T-none`, both maths | `E7.never.area` | 0.436 | 0.792 |
+
+- Every one is of a cell with school maths, whose skills have about three tasks each: there a learner soon tries and solves every task of a skill, so the rules open the next ones. On 40 learners of `T-none` a learner was given 1.0 skill of school maths without the rules and 1.9 with them. No number of olympiad maths alone left its band.
+- `T-none` reaches its area later, not sooner: the five skills its preview names are all of olympiad maths, whose skills have too many tasks to be solved whole, and school maths, with more skills open, takes more of the 200 answers — on those 40 learners 5,410 against 4,993, and olympiad maths 2,721 against 3,085.
+- `just gate record` on four processes took 13 min 26 s, at a load average of 22.6 at its start.
