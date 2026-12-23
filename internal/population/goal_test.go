@@ -161,7 +161,7 @@ func TestGoalsRun(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		toGoal, atOnce := 0, 0
+		toGoal := 0
 		for n := range 2 {
 			l, err := learner.New(seed.Working, p.Units(), n, mods, p.Assumptions(n))
 			if err != nil {
@@ -188,22 +188,22 @@ func TestGoalsRun(t *testing.T) {
 					toGoal++
 				}
 			}
-			if rec.Ended == 0 {
-				atOnce++
+			if ended && rec.Reached < 0 && rec.NothingLeft < 0 && rec.MonthOver < 0 {
+				t.Errorf("%s: the goal left the input and no end of it is recorded", p.Name)
 			}
 			if len(rec.Goal) != len(watches) {
 				t.Fatalf("%s: %d areas recorded, want %d", p.Name, len(rec.Goal), len(watches))
 			}
 			for i, g := range rec.Goal {
-				if g.Area != watches[i] || len(g.Skills) == 0 || g.Answers > rec.Answers || (rec.Ended >= 0) != ended {
+				if g.Area != watches[i] || len(g.Skills) == 0 || g.Answers > rec.Answers {
 					t.Errorf("%s: %+v of %d answers, the goal ended %v", p.Name, g, rec.Answers, ended)
 				}
 			}
 		}
-		// On the sheet alone a learner of grade 1 has nothing of the area within reach at the first
-		// choice: the goal ends at once.
-		if grade1 := p.Name == "TD-grade1"; (toGoal > 0) != (p.Sets != "" && !grade1) || (atOnce == 2) != grade1 {
-			t.Errorf("%s: %d choices toward the goal, %d goals ended at once", p.Name, toGoal, atOnce)
+		// The goal stands though a learner of grade 1 on the sheet alone has nothing of the area within
+		// reach at the first choice.
+		if (toGoal > 0) != (p.Sets != "") {
+			t.Errorf("%s: %d choices toward the goal", p.Name, toGoal)
 		}
 	}
 }

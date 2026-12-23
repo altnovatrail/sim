@@ -21,9 +21,9 @@ type GoalTrace struct {
 
 // GoalReach is one area of the goal a run watched: the item, "area <code>"; the skills whose
 // mastery reaches it; the first answers of items with a verdict from the setting of the goal,
-// before the learner's first choice, to the end of the attempt after which the model held every
-// one of them mastered at once, or to the choice the engine's preview of the area first gave
-// nothing at, GoalLength when neither came within the run, and whether one came (E7); and E8 on
+// before the learner's first choice, to the end of the attempt after which the platform held every
+// one of them mastered at once, or a goal on the area would end by the area, reached by its level or
+// with nothing left, GoalLength when neither came within the run, and whether one came (E7); and E8 on
 // the modules outside the area — the learner's modules none of whose skills with a verdict it
 // holds —: R* on the last day of the run of their skills with a verdict the truth has mastered
 // then, summed with their number, and the choices by repetition or probe of their tasks.

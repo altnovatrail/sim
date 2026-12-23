@@ -15,9 +15,9 @@ import (
 // with the area set against the learner n of the twin with the empty goal, E7.ratio — the mean time
 // to the goal over the twin's — below goalRatioBelow at the high end of its interval; fair under
 // the goal, the cells TD- against D-, as the constraint of the judgements holds a candidate against
-// the base; and the gate's numbers to the bit with the engine of the goal and no goal set, which
-// the evaluation file records. E8 is read beside them when the area leaves a module outside, and
-// decides nothing.
+// the base; and the gate's numbers to the bit with no goal set, before and with the change that is
+// judged, which the evaluation file records. E8 is read beside them when the area leaves a module
+// outside, and decides nothing.
 const goalRatioBelow = 1.0
 
 // goalCell is the cell of the goal the criterion reads E7.ratio on, the area of both maths.
@@ -25,9 +25,9 @@ const goalCell = "T-area/" + population.Olympiad + "+" + population.Grade3
 
 // GoalEvaluation is an evaluation of the goal for the tutor: its name, as its folder
 // evaluations/<name>/, the run with its SHA-256, the date, the version of sim that reads it, and
-// Exact, which the evaluation file records — every number of the gate the same bits as recorded,
-// with the engine of the goal in place of the gate file's and learner-model at the gate file's
-// commit. The run is held to no library of the gate file: it is of the engine of the goal and of
+// Exact, which the evaluation file records — every number of the gate with no goal set the same bits
+// as recorded before the change that is judged, of the engine or of the simulator's end of the goal.
+// The run is held to no library of the gate file: it is of the engine of the goal and of
 // the learner-model its workspace named, both of which the report writes.
 type GoalEvaluation struct {
 	Name, Date, Version, Digest string
@@ -36,8 +36,8 @@ type GoalEvaluation struct {
 }
 
 // GoalResult is what the evaluation of the goal reads: E7 and E8 of the cell of the goal against
-// its twin, the checks of fair under the goal, the ends of the goal by its result, each of the
-// three conditions and whether all hold.
+// its twin, the checks of fair under the goal, how the goals ended, each of the three
+// conditions and whether all hold.
 type GoalResult struct {
 	GoalEvaluation
 	Cell GoalCellResult
@@ -67,6 +67,9 @@ func EvaluateGoal(e GoalEvaluation) (*GoalResult, error) {
 	}
 	if err := whole("the run of the goal", e.Run); err != nil {
 		return nil, err
+	}
+	if slices.ContainsFunc(e.Run.Lines, func(l bench.Line) bool { return l.EmptyPreview != nil }) {
+		return nil, fmt.Errorf("%w: a goal of the run ended by an empty preview, which ends none now: its report stays the one of its commit", ErrCriterion)
 	}
 	cells, err := bench.Goal(e.Run)
 	if err != nil {
@@ -148,7 +151,7 @@ func (r *GoalResult) Write(w io.Writer) error {
 	side := (len(c.Numbers) - 1) / 2
 	fmt.Fprintf(&b, "# The goal for the tutor: %s\n\n", r.Name)
 	b.WriteString("## The criterion\n\n")
-	fmt.Fprintf(&b, "Written down before the run, in docs/decisions.md of sim. The goal is one area. %s is the learner who grows as G2-half with the levels of the two modules linked as in A-linked, on both maths, with the empty goal; %s is the same learners with the area set before the first choice. The goal ends as api ends it, a month after the setting or before that by its result, when the engine's preview of the area gives nothing — the area has nothing left within reach —, and from that call of the engine on the learner has none; the end by the area's level is not the simulator's, since learner-model gives no level of an area. E7, the time to the goal, is the first answers of items with a verdict from the setting until the model holds every skill the preview of the goal named at the setting mastered at once, at most five, or until the preview of the area first gives nothing, %d for a learner who gets to neither within the run. The goal holds when all three hold: 1. on %s, E7.ratio — the mean time to the goal with the area set over the mean of the same learners with the empty goal — below %.0f at the high end of its interval; 2. fair under the goal, the cells TD- with the area of olympiad maths set against D-, the same learners with none, each check as the constraint of the judgements holds a candidate against the base; 3. the gate's numbers, with no goal set, the same bits on the engine of the goal as recorded on the engine before it. The intervals are 95 %%, from %d resamples of the learners' numbers, paired by n. E8, on the modules outside the area, is read when the area leaves one, and decides nothing.\n\n",
+	fmt.Fprintf(&b, "Written down before the run, in docs/decisions.md of sim. The goal is one area. %s is the learner who grows as G2-half with the levels of the two modules linked as in A-linked, on both maths, with the empty goal; %s is the same learners with the area set before the first choice. The goal ends as api ends it, judged after each attempt: a month after the setting; before that reached, once the area's level is 80 or more on 20 tasks or more; or with nothing left, once the engine has no skill of the area left, now or later. From then on the learner has none. E7, the time to the goal, is the first answers of items with a verdict from the setting until the platform holds every skill the preview of the goal named at the setting mastered at once, at most five, or until the goal would end by its area, reached or nothing left, %d for a learner who gets to neither within the run. The goal holds when all three hold: 1. on %s, E7.ratio — the mean time to the goal with the area set over the mean of the same learners with the empty goal — below %.0f at the high end of its interval; 2. fair under the goal, the cells TD- with the area of olympiad maths set against D-, the same learners with none, each check as the constraint of the judgements holds a candidate against the base; 3. the gate's numbers, with no goal set, the same bits as recorded before the change that is judged, of the engine or of the simulator's end of the goal. The intervals are 95 %%, from %d resamples of the learners' numbers, paired by n. E8, on the modules outside the area, is read when the area leaves one, and decides nothing.\n\n",
 		population.GoalTwin, strings.SplitN(goalCell, "/", 2)[0], measure.GoalLength, goalCell, goalRatioBelow, measure.Resamples)
 	b.WriteString("## The run\n\n")
 	fmt.Fprintf(&b, "- %s, %d learners a cell, SHA-256 %s\n- sim %s\n- the date: %s\n\n", libraries(r.Run.Header), r.Run.Header.Learners, r.Digest, r.Version, r.Date)
@@ -164,11 +167,11 @@ func (r *GoalResult) Write(w io.Writer) error {
 	for k := 1; k <= side; k++ {
 		fmt.Fprintf(&b, "| %s | %s | %s |\n", strings.TrimPrefix(c.Numbers[k].Name, "goal."), showInterval(c.Numbers[k]), showInterval(c.Numbers[k+side]))
 	}
-	b.WriteString("\nThe end of the goal in each cell that sets it, of its learners: by its result — the preview of the area empty — within the run, and of them before the learner's first answer, the area having nothing within reach from the setting; and since a month had passed:\n\n| Cell | Learners | Ended by its result | Before the first answer | A month passed |\n|---|---|---|---|---|\n")
+	b.WriteString("\nHow the goals ended in each cell that sets one, of its learners: reached, by the area's level; nothing left of the area; a month passed; or still open when the run ended, at 200 answers:\n\n| Cell | Learners | Reached | Nothing left | A month passed | Open |\n|---|---|---|---|---|---|\n")
 	var ends []string
 	for _, e := range r.Ends {
-		fmt.Fprintf(&b, "| %s | %d | %d | %d | %d |\n", e.Cell, e.Learners, e.Ended, e.AtOnce, e.Month)
-		ends = append(ends, fmt.Sprintf("in %s, of %d learners, %d by its result, %d of them before the first answer, and %d when a month passed", e.Cell, e.Learners, e.Ended, e.AtOnce, e.Month))
+		fmt.Fprintf(&b, "| %s | %d | %d | %d | %d | %d |\n", e.Cell, e.Learners, e.Reached, e.NothingLeft, e.Month, e.Open)
+		ends = append(ends, fmt.Sprintf("in %s, of %d learners, %d ended as reached, %d with nothing of the area left, %d by the month, and %d were still open when the run ended", e.Cell, e.Learners, e.Reached, e.NothingLeft, e.Month, e.Open))
 	}
 	b.WriteString("\nThe checks of fair under the goal:\n\n")
 	for _, k := range r.Fair {
@@ -183,19 +186,19 @@ func (r *GoalResult) Write(w io.Writer) error {
 		outside = fmt.Sprintf("The modules outside the area kept %s repetitions and probes a learner, against %s with no goal.", showInterval(c.Numbers[4]), showInterval(c.Numbers[4+side]))
 	}
 	fmt.Fprintf(&b, "\nThe goal %s.\n\n## For spec's DPIA\n\n", verdict)
-	fmt.Fprintf(&b, "On %s, sim ran the engine with the goal for the tutor, one area — %s — on virtual learners of both maths, %d a cell, each against the same learners with the empty goal, by a criterion written down before the run. The time to the goal, with the area set, was %s of the time with none; %s of the learners with the goal and %s with none did not get there within the run. The goal ended within the run, by its result when the area had nothing left within reach: %s. %s Fairness by the grade under the goal held %d of its %d checks. The goal %s. The numbers are given with their 95 %% intervals.\n",
+	fmt.Fprintf(&b, "On %s, sim ran the engine with the goal for the tutor, one area — %s — on virtual learners of both maths, %d a cell, each against the same learners with the empty goal, by a criterion written down before the run. The first stretch toward the goal — until the first skills the tutor names for it, five at most, are mastered, or the goal ends by its area — took, with the area set, %s of the time with none; %s of the learners with the goal and %s with none did not come through it within the run. The goal itself ends as reached only by the level of its whole area. How the goals ended: %s. %s Fairness by the grade under the goal held %d of its %d checks. The goal %s. The numbers are given with their 95 %% intervals.\n",
 		r.Date, libraries(r.Run.Header), c.Learners, showInterval(c.Numbers[0]), showInterval(c.Numbers[2]), showInterval(c.Numbers[2+side]),
 		strings.Join(ends, "; "), outside, len(r.Fair)-failed, len(r.Fair), verdict)
 	_, err := io.WriteString(w, b.String())
 	return err
 }
 
-// GoalEnds is the end of the goal in a cell that sets it: its learners, those whose goal ended by
-// its result within the run, and of them those whose goal ended before their first answer, the
-// area having nothing within reach from the setting; and those whose goal ended since a month had passed.
+// GoalEnds is how the goals of a cell that sets one ended: its learners, those who reached it by the
+// area's level, those with nothing of the area left, those whose month passed, and those whose goal
+// was still open when the run ended.
 type GoalEnds struct {
-	Cell                           string
-	Learners, Ended, AtOnce, Month int
+	Cell                                        string
+	Learners, Reached, NothingLeft, Month, Open int
 }
 
 // goalEnds counts the ends of the goal in the cells of a run that set it, in the
@@ -211,13 +214,17 @@ func goalEnds(f *bench.File) []GoalEnds {
 		if i < 0 {
 			out, i = append(out, GoalEnds{Cell: cell}), len(out)
 		}
-		out[i].Learners++
-		if l.Ended != nil {
-			out[i].Ended++
-			out[i].AtOnce += b2i(*l.Ended == 0)
-		}
-		if l.MonthOver != nil {
-			out[i].Month++
+		e := &out[i]
+		e.Learners++
+		switch {
+		case l.Reached != nil:
+			e.Reached++
+		case l.NothingLeft != nil:
+			e.NothingLeft++
+		case l.MonthOver != nil:
+			e.Month++
+		default:
+			e.Open++
 		}
 	}
 	return out

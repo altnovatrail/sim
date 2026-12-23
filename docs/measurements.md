@@ -345,6 +345,49 @@ The ends of the goal, of 2,000 learners a cell, with the answers they came at:
 
 On olympiad maths alone a learner of grade 1 has no skill of the area within reach at the first choice, so `TD-grade1` runs with no goal. The empty preview of the other ends is a moment, not the area's end. Within a lesson, after its first answer, the preview of the area gave nothing for the learner 190 of `T-area`, and five skills again at the choice after the lesson; the ends after 1 and 4 answers are of that kind. Of three learners of `TD-grade3` whose goal ended by its result in a run that read the goal only between choices, after 6, 111 and 126 answers, the preview gave skills again a few choices later, and the one whose goal ended after 6 answers held no skill of olympiad maths mastered at the end of the run.
 
+### 4.4. `goal-4`
+
+The goal ended as the platform ends it — by its month, reached by the area's level of 80 on 20 tasks, or with nothing of the area left —, `engine` 0086534ec394 with `learner-model` v0.1.26, 2026-12-23: the populations of `goal-3`, 2,000 working learners a cell, in 20 parts of `sim run`, four at a time, and `sim merge`. The run 30 min by the clock, at a load average of 104 at its start and 84 at its end, neighbouring containers loading the host; SHA-256 `825f24f7…c0fe3b3`; no breach of an invariant; the 6,000 lines of `D-` are those of `mastery-1` to the byte. The gate with no goal set: `just gate record` on the same two libraries, 69 of the 74 numbers the same bits as recorded before; the other five are the `E7` of `T-none` and `T-area`, which read the end, each within its band recorded before.
+
+| Cell | With the goal | With the empty goal | `E7.ratio` |
+|---|---|---|---|
+| `T-area`, `E7.answers` | 130.2 [128; 132.6] | 187.3 [186; 188.4] | 0.6954 [0.6829; 0.7082] |
+| `T-area`, `E7.never` | 0.304 [0.2845; 0.3245] | 0.756 [0.7375; 0.775] | |
+
+`fair` under the goal, worse by at most against the tolerance: grade 1 `M11.answers` 0.5715 against 2.572, `M11.same` 0.002 against 0.02914, `M11.band` 0.03119 against 0.01589 — failed; grade 5 −0.0905 against 3.849, 0.0135 against 0.0433, 0.01513 against 0.01668 — five of six held. The numbers themselves, against the reference:
+
+| Number | Grade 1, no goal | Grade 1, the goal | Grade 5, no goal | Grade 5, the goal |
+|---|---|---|---|---|
+| `M11.answers` | 17.1 | 16.5 | 32.5 | 30.7 |
+| `M11.same` | 0.909 | 0.920 | 0.812 | 0.817 |
+| `M11.band` | 0.0176 [0.0145; 0.0208] | 0.0418 [0.0353; 0.0487] | 0.0064 [0.0041; 0.0098] | 0.0146 [0.0076; 0.0216] |
+
+The ends of the goal, of 2,000 learners a cell, with the answers they came at, the least, the quartiles and the most:
+
+| Cell | Reached | Nothing left | By the month | Open at 200 answers |
+|---|---|---|---|---|
+| `T-area` | 118: 43, 68, 112, 146, 200 | 0 | 0 | 1,882 |
+| `TD-grade1` | 699: 20, 23, 42, 79, 198 | 0 | 40 | 1,261 |
+| `TD-grade3` | 256: 23, 37, 62, 97, 193 | 0 | 47 | 1,697 |
+| `TD-grade5` | 215: 20, 34, 62, 99, 198 | 0 | 41 | 1,744 |
+
+- Of the learners n, 174 reached the goal under grades 1 and 3, 525 under grade 1 alone and 82 under grade 3 alone.
+- Where the gap of grade 1 comes from, read after the run, on groups its result chose: of the 1,219 learners who reached the goal under neither grade, `M11.band` is 0.048 with the goal and 0.025 with none; from the 51st answer on, 25.7 % of their attempts under grade 1 are at the highest band and 30.5 % under grade 3 with the goal, 27.2 % and 29.7 % with none.
+
+### 4.5. The goal on the platform's modules
+
+A look, no run of a criterion, 2026-12-23: the code of `goal-4` on the packages of the release of `modules` v0.6.1, `olympiad-tasks-1` 7.1.0 and `olympiad-tasks-2` 7.0.0, which the simulator reads and no population of its own runs on. Each has one band, 30 skills, 24 or 25 tasks a skill, and three areas by its authors — numbers, logic, space — of 8 to 12 skills. One module a learner, 100 learners for each area of each module; the learner of `G2-half`, who starts at the grade's level, spread 1, and learns by the simulator's assumed speeds; 30 days, a session on 5 days of 7. A session of 10 choices, or of 5; a lesson is one choice of several tasks.
+
+| Choices a session | Tasks a month, the median | Reached | The day and the task of the area's end, medians | Nothing left | The level of the rest at the end, the median |
+|---|---|---|---|---|---|
+| 10 | 263 | 185 of 600, 31 % | 18, 170 | 2 | 65 |
+| 5 | 145 | 55 of 600, 9 % | 12, 74 | 0 | 59 |
+
+- The modules and the areas are alike: 29–34 % at 10 choices, 6–12 % at 5.
+- "Reached" is true: by the end of the month the truth has mastered 99 % and 95 % of the skills of the area of those who reached it, and 54 % and 40 % of the rest.
+- The word comes late for some: of those who did not reach it, 67 of 415 and 59 of 545 had every skill of the area truly mastered by the end of the month.
+- What it rests on: how fast a learner learns, how often they practise and where they start are the simulator's assumptions, checked against no live learner.
+
 ## 5. The gate in the CI of modules
 
 ### 5.1. The absolute thresholds of `E1`

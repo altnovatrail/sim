@@ -91,10 +91,10 @@ type Record struct {
 	Corrected int
 	// Goal are the areas of the goal for the tutor the run watches, in their order (Aim).
 	Goal []Reach
-	// Ended is the first answers by the choice at which the goal for the tutor the run set ended by
-	// its result, and MonthOver by the choice at which it ended since a month had passed; -1 while
-	// it has not, or when the run sets none.
-	Ended, MonthOver int
+	// Reached, NothingLeft and MonthOver are the first answers by the moment the goal for the tutor
+	// the run set ended: reached by the level of its area, with nothing of the area left to do, or
+	// since a month had passed; -1 for an end that did not come, and all three with no goal set.
+	Reached, NothingLeft, MonthOver int
 	// Mastery is what the platform holds mastered at the end, once All has run the learner there.
 	Mastery *Mastery
 }
@@ -102,8 +102,8 @@ type Record struct {
 // Reach is an area of the goal for the tutor a run watches: the area; the skills by full ID whose
 // mastery reaches it, those the preview of the goal named when it was set, the five the tutor is
 // shown; and the first answers of items with a verdict by the end of the attempt after which the
-// model held every one of them mastered at once, or by the choice the preview of the area first
-// gave nothing at, -1 while neither came.
+// platform held every one of them mastered at once, or a goal on the area would end by the area,
+// reached or with nothing left, -1 while neither came.
 type Reach struct {
 	Area    string
 	Skills  []string
@@ -125,12 +125,15 @@ type Run struct {
 	// choose is the engine's rule: engine.Choose, or a test's.
 	choose func(engine.Input) (engine.Choice, error)
 	// goal is the area of the goal for the tutor every input gives the engine once the run has set
-	// it, until it ends, a month later, until, or by its result before; watches are the areas whose
-	// reach the run records; aimed tells that the run has set them.
+	// it, until it ends, a month later, until, or by its area before; watches are the areas whose
+	// reach the run records; aimed tells that the run has set them; answered counts the tasks answered
+	// in each area of each module.
 	goal    string
 	until   int64
 	watches []string
 	aimed   bool
+
+	answered map[ability]int64
 
 	state     learnermodel.State
 	runs      []engine.Run
@@ -166,8 +169,8 @@ func New(l *learner.Learner, modules []*pack.Module, limit Limit) (*Run, error) 
 	r := &Run{
 		l: l, cal: l.NewCalendar(), graphs: learnermodel.Graphs{}, limit: limit, choose: engine.Choose,
 		issued: map[string]engine.SkillIssue{}, choices: map[string]int64{},
-		banks: map[string]*bank{}, tried: map[string]tried{},
-		rec: Record{Unit: l.Unit, Learner: l, Ended: -1, MonthOver: -1},
+		banks: map[string]*bank{}, tried: map[string]tried{}, answered: map[ability]int64{},
+		rec: Record{Unit: l.Unit, Learner: l, Reached: -1, NothingLeft: -1, MonthOver: -1},
 	}
 	r.modules = slices.SortedFunc(slices.Values(modules), func(x, y *pack.Module) int { return strings.Compare(x.ID, y.ID) })
 	for _, m := range r.modules {
@@ -220,7 +223,7 @@ func onBand(pool []engine.Candidate, lessons []engine.Lesson, place int32) ([]en
 
 // Aim has the run set the goal for the tutor before the learner's first choice, at its time, as an
 // adult sets it — every input from then on gives the engine the area goal, empty for none, until
-// the goal ends, a month later or by its result before —, and record the reach of each area of
+// the goal ends, a month later or by its area before —, and record the reach of each area of
 // watches from then: the one it sets, or, on the same learners with no goal, the areas whose time
 // to the goal is read against them. A new run sets no goal and watches nothing.
 func (r *Run) Aim(goal string, watches []string) *Run {
@@ -278,11 +281,9 @@ func (r *Run) Step() error {
 			r.runs[i].End, r.runs[i].EndedAt = engine.RunAbandoned, r.runStarts[i]+abandonAfter
 		}
 	}
+	r.expire(at)
 	in, err := r.input(at)
 	if err != nil {
-		return err
-	}
-	if err := r.settle(&in); err != nil {
 		return err
 	}
 	pool, err := r.pool(at)
@@ -349,6 +350,9 @@ func (r *Run) give(step *Step, at int64) (int64, error) {
 	if err := r.correct(m, a.End, step); err != nil {
 		return 0, err
 	}
+	if err := r.judge(a.End); err != nil {
+		return 0, err
+	}
 	step.Obs = []*Obs{o}
 	n, err := instance(m, t, a)
 	if err != nil {
@@ -404,6 +408,9 @@ func (r *Run) passLesson(step Step, at int64) ([]Step, int64, error) {
 				return err
 			}
 			if err := r.correct(m, a.End, cur); err != nil {
+				return err
+			}
+			if err := r.judge(a.End); err != nil {
 				return err
 			}
 			cur.Attempts, cur.Evidence, cur.Instances, cur.Obs = append(cur.Attempts, a), append(cur.Evidence, e), append(cur.Instances, n), append(cur.Obs, o)
@@ -476,11 +483,9 @@ func (r *Run) consolidate(lesson *pack.Lesson, in engine.Input, c engine.Choice)
 
 // call calls the engine within a lesson at a time, on the input api would build then.
 func (r *Run) call(at int64) (engine.Input, engine.Choice, error) {
+	r.expire(at)
 	in, err := r.input(at)
 	if err != nil {
-		return in, engine.Choice{}, err
-	}
-	if err := r.settle(&in); err != nil {
 		return in, engine.Choice{}, err
 	}
 	c, err := r.choose(in)
@@ -633,6 +638,7 @@ func (r *Run) close(m *pack.Module, t *pack.Task, a learner.Attempt, code engine
 		r.rec.Answers += b2i(res.Place > 0)
 	}
 	r.tally(t, a, results)
+	r.answer(m, t)
 	r.reach()
 	return &got, nil
 }

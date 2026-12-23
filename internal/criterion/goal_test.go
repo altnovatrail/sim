@@ -21,8 +21,8 @@ var both = []string{population.Olympiad, population.Grade3}
 // reaching it after answers(population, n) — at measure.GoalLength or beyond, never —, and the
 // cells of fairness by the grade with no goal and with it, the learner n of a grade under the goal
 // apart from the reference by 2.5 until the answer from(n). With outside, the area leaves olympiad
-// maths outside. The goal of TD-grade1 ends before the first answer, and that of every third
-// learner of T-area after 90 answers.
+// maths outside. The goal of TD-grade1 has nothing left from the setting, and every third learner of
+// T-area reaches it after 90 answers.
 func goalRun(answers func(pop string, n int) int, from func(n int) int, outside bool) *bench.File {
 	f := withFairness(bare("engine", seed.Working, baseSide, false), olympiad, soon, even)
 	for _, pop := range []string{population.GoalTwin, "T-area"} {
@@ -34,7 +34,7 @@ func goalRun(answers func(pop string, n int) int, from func(n int) int, outside 
 			}
 			l := bench.Line{Population: pop, Graph: both, N: n, Sums: measure.Sums{"learners": 1}, Oracle: measure.Sums{"learners": 1}, Goal: &measure.GoalTrace{Items: []measure.GoalReach{r}}}
 			if pop == "T-area" && n%3 == 0 {
-				l.Ended = new(90)
+				l.Reached = new(90)
 			}
 			f.Lines = append(f.Lines, l)
 		}
@@ -54,7 +54,7 @@ func goalRun(answers func(pop string, n int) int, from func(n int) int, outside 
 			}
 			l := bench.Line{Population: p.Name, Graph: olympiad, N: n, Sums: measure.Sums{"learners": 1}, Oracle: measure.Sums{"learners": 1}, Fair: tr}
 			if p.Name == "TD-grade1" {
-				l.Ended = new(0)
+				l.NothingLeft = new(0)
 			}
 			if p.Name == "TD-grade5" && n == 0 {
 				l.MonthOver = new(180)
@@ -88,7 +88,7 @@ func evaluateGoal(t *testing.T, f *bench.File, exact bool) (*GoalResult, error) 
 
 // The goal holds when the time to the area with it set is shorter than with none at the high end
 // of the interval of the ratio, fair holds under the goal, and the gate held to the bit; the report
-// gives the numbers, the ends of the goal by its result and the paragraph for the DPIA.
+// gives the numbers, how the goals ended and the paragraph for the DPIA.
 func TestEvaluateGoal(t *testing.T) {
 	r, err := evaluateGoal(t, goalRun(faster, func(int) int { return 0 }, false), true)
 	if err != nil {
@@ -113,7 +113,7 @@ func TestEvaluateGoal(t *testing.T) {
 		t.Errorf("fair under the goal: %+v", r.Fair)
 	}
 	thirds := (learners + 2) / 3
-	want := []GoalEnds{{"T-area/" + strings.Join(both, "+"), learners, thirds, 0, 0}, {"TD-grade1/" + population.Olympiad, learners, learners, learners, 0}, {population.GoalReference + "/" + population.Olympiad, learners, 0, 0, 0}, {"TD-grade5/" + population.Olympiad, learners, 0, 0, 1}}
+	want := []GoalEnds{{"T-area/" + strings.Join(both, "+"), learners, thirds, 0, 0, learners - thirds}, {"TD-grade1/" + population.Olympiad, learners, 0, learners, 0, 0}, {population.GoalReference + "/" + population.Olympiad, learners, 0, 0, 0, learners}, {"TD-grade5/" + population.Olympiad, learners, 0, 0, 1, learners - 1}}
 	if !slices.Equal(r.Ends, want) {
 		t.Errorf("the ends %+v, want %+v", r.Ends, want)
 	}
@@ -183,6 +183,7 @@ func TestEvaluateGoalRefuses(t *testing.T) {
 		"no D-grade1":   drop("D-grade1"),
 		"a breach":      broken,
 		"no trace":      func() *bench.File { f := drop("x"); f.Lines[len(f.Lines)-1-3*learners].Goal = nil; return f }(),
+		"an old end":    func() *bench.File { f := drop("x"); f.Lines[len(f.Lines)-1].EmptyPreview = new(0); return f }(),
 		"under ceiling": func() *bench.File { f := drop("x"); f.Header.Rule = "ceiling"; return f }(),
 	} {
 		if _, err := evaluateGoal(t, f, true); !errors.Is(err, ErrCriterion) {

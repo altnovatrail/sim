@@ -14,7 +14,7 @@ import (
 )
 
 // A learner of a population of the goal carries the trace of the area it watches under the
-// engine, its twin's learner the same, and a line whose goal ended by its result the answers then;
+// engine, its twin's learner the same, and a line whose goal ended the answers then, by its end;
 // the ceiling runs no population of the goal.
 func TestGoalLine(t *testing.T) {
 	ms, err := synthetic.Modules()
@@ -35,13 +35,25 @@ func TestGoalLine(t *testing.T) {
 		}
 	}
 	other, _ := population.Named("G0")
-	if l, err := one(c, other, graph, mods, 2); err != nil || l.Goal != nil || l.Ended != nil {
+	if l, err := one(c, other, graph, mods, 2); err != nil || l.Goal != nil || l.Reached != nil || l.NothingLeft != nil || l.MonthOver != nil {
 		t.Errorf("G0 has a trace of the goal: %+v, %v", l.Goal, err)
 	}
-	// On the sheet alone a learner of grade 1 has nothing of the area within reach at the first choice.
 	td, _ := population.Named("TD-grade1")
-	if l, err := one(c, td, graph[:1], mods[:1], 0); err != nil || l.Ended == nil || *l.Ended != 0 || l.Goal != nil {
-		t.Errorf("the goal of TD-grade1 on the sheet ended at %v, %v", l.Ended, err)
+	reached := 0
+	for n := range 10 {
+		l, err := one(c, td, graph[:1], mods[:1], n)
+		if err != nil || l.Goal != nil || l.Reached != nil && (l.NothingLeft != nil || l.MonthOver != nil) {
+			t.Fatalf("the line of TD-grade1 on the sheet: reached %v, nothing left %v, the month over %v, %v", l.Reached, l.NothingLeft, l.MonthOver, err)
+		}
+		if l.Reached != nil {
+			reached++
+			if *l.Reached < 20 {
+				t.Errorf("the learner %d reached the goal at %d answers", n, *l.Reached)
+			}
+		}
+	}
+	if reached == 0 {
+		t.Error("no learner of TD-grade1 on the sheet reached the goal")
 	}
 	for _, name := range []string{population.GoalTwin, "T-area", "TD-grade1"} {
 		if err := Run(Config{Populations: []string{name}, Learners: 1, Set: seed.Working, Rule: run.Ceiling}, &strings.Builder{}); !errors.Is(err, ErrBench) {

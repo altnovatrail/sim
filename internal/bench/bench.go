@@ -78,11 +78,15 @@ type Line struct {
 	// Goal is the trace of E7 and E8 of the learner's run, in a cell of the goal for the tutor that
 	// watches an area alone: no other line has it.
 	Goal *measure.GoalTrace `json:"goal,omitempty"`
-	// Ended is the first answers by the choice at which the goal for the tutor the run set ended by
-	// its result, and MonthOver by the choice at which it ended since a month had passed: a line
-	// whose run set none, or whose goal did not end so, has none.
-	Ended     *int `json:"ended,omitempty"`
-	MonthOver *int `json:"month_over,omitempty"`
+	// Reached, NothingLeft and MonthOver are the first answers by the moment the goal for the tutor
+	// the run set ended: reached by its area's level, with nothing of the area left to do, or since a
+	// month had passed. A line whose run set none, or whose goal did not end so, has none.
+	Reached     *int `json:"reached,omitempty"`
+	NothingLeft *int `json:"nothing_left,omitempty"`
+	MonthOver   *int `json:"month_over,omitempty"`
+	// EmptyPreview is the end the goal had before it ended as the platform ends it, by an empty preview
+	// of its area. No run writes it; it is read so that the evaluation of the goal refuses such a run.
+	EmptyPreview *int `json:"ended,omitempty"`
 }
 
 // Config is what to run: the populations by name, the learners of each graph, the set and the rule;
@@ -354,8 +358,11 @@ func one(c Config, p population.Population, graph []string, mods []*pack.Module,
 			line.Fair = measure.Traced(rec)
 		}
 		line.Goal = measure.Goaled(rec)
-		if rec.Ended >= 0 {
-			line.Ended = &rec.Ended
+		if rec.Reached >= 0 {
+			line.Reached = &rec.Reached
+		}
+		if rec.NothingLeft >= 0 {
+			line.NothingLeft = &rec.NothingLeft
 		}
 		if rec.MonthOver >= 0 {
 			line.MonthOver = &rec.MonthOver
