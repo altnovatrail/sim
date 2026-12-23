@@ -2,13 +2,13 @@
   "libraries": {
     "github.com/altnovatrail/engine": {
       "repository": "altnovatrail/engine",
-      "commit": "0086534ec39457b8f09c7d2081bbba89980e0234",
-      "version": ""
+      "commit": "d9afe398a13f0f3a838d4719988695cca7f832b9",
+      "version": "v0.1.29"
     },
     "github.com/altnovatrail/learner-model": {
       "repository": "altnovatrail/learner-model",
-      "commit": "df013568462129f7524eb9ff10c4a7f1a40d451e",
-      "version": "v0.1.26"
+      "commit": "5857ed6016a56c308bbe11e9e2c9f55263f97549",
+      "version": "v0.1.27"
     }
   },
   "modules": {
@@ -28,7 +28,7 @@
     ]
   },
   "dependencies": {
-    "github.com/altnovatrail/spec": "v0.36.0"
+    "github.com/altnovatrail/spec": "v0.37.0"
   },
   "go": {
     "github.com/altnovatrail/engine": "1.27.3",
@@ -36,7 +36,7 @@
     "github.com/altnovatrail/sim": "1.27.3"
   },
   "bands": {
-    "reason": "the simulator ends the goal for the tutor as the platform does, by its area's level or with nothing of the area left, and no longer by an empty preview: E7 of T-none and T-area reads that end, and no other number moves",
+    "reason": "engine v0.1.29 and learner-model v0.1.27, the releases of the commits the bands were recorded on, and spec v0.37.0: no number moves",
     "numbers": [
       {
         "cell": "G0/novatrail/olympiad-math",
