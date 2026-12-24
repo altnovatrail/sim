@@ -4,6 +4,7 @@
 [![CodeQL](https://github.com/altnovatrail/sim/actions/workflows/codeql.yml/badge.svg)](https://github.com/altnovatrail/sim/actions/workflows/codeql.yml)
 [![Go version](https://img.shields.io/github/go-mod/go-version/altnovatrail/sim)](go.mod)
 [![Coverage](https://codecov.io/gh/altnovatrail/sim/branch/main/graph/badge.svg)](https://codecov.io/gh/altnovatrail/sim)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18657/badge)](https://www.bestpractices.dev/projects/18657)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/altnovatrail/sim/badge)](https://scorecard.dev/viewer/?uri=github.com/altnovatrail/sim)
 [![License](https://img.shields.io/github/license/altnovatrail/sim)](LICENSE)
 
