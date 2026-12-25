@@ -28,7 +28,7 @@
     ]
   },
   "dependencies": {
-    "github.com/altnovatrail/spec": "v0.37.0"
+    "github.com/altnovatrail/spec": "v0.38.0"
   },
   "go": {
     "github.com/altnovatrail/engine": "1.27.3",
@@ -36,7 +36,7 @@
     "github.com/altnovatrail/sim": "1.27.3"
   },
   "bands": {
-    "reason": "engine v0.1.29 and learner-model v0.1.27, the releases of the commits the bands were recorded on, and spec v0.37.0: no number moves",
+    "reason": "engine v0.1.29 and learner-model v0.1.27, the releases of the commits the bands were recorded on, and spec v0.38.0: no number moves",
     "numbers": [
       {
         "cell": "G0/novatrail/olympiad-math",
